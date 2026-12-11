@@ -1,15 +1,24 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سافوري بيتزا | Savory Pizza</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <title>سافوري بيتزا | Savory Pizza - بيتزا وفطائر طازجة لحظة طلبك</title>
+
+  <!-- Arabic Typography: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -33,17 +42,19 @@
           },
           fontFamily: {
             cairo: ['Cairo', 'sans-serif'],
-            tajawal: ['Tajawal', 'sans-serif']
+            tajawal: ['Tajawal', 'sans-serif'],
           }
         }
       }
     };
   </script>
+
   <style>
     body {
       font-family: 'Tajawal', sans-serif;
       background-color: #FFFBF5;
       color: #1F1A17;
+      overflow-x: hidden;
     }
     h1, h2, h3, h4, .font-heading {
       font-family: 'Cairo', sans-serif;
@@ -55,218 +66,1656 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFFBF5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D8CBB8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D9381E;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-cream text-charcoal">
+<body class="min-h-screen flex flex-col selection:bg-tomato selection:text-white">
 
-  <!-- الشريط العلوي -->
-  <header class="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-borderWarm shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <button onclick="setView('customer')" class="flex items-center gap-3 text-right group">
-        <div class="w-11 h-11 rounded-2xl bg-tomato text-white flex items-center justify-center shadow-sm group-hover:bg-tomato-dark transition">
-          <i data-lucide="pizza" class="w-6 h-6"></i>
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="fixed top-20 left-4 right-4 sm:left-6 sm:right-auto z-[80] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Alert / Confirm Dialog -->
+  <div id="dialog-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-borderWarm animate-pop">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-2xl bg-tomato-light text-tomato shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="dialog-title" class="font-heading font-extrabold text-lg text-charcoal">تأكيد الإجراء</h3>
+          <p id="dialog-message" class="text-muted text-sm mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button type="button" id="dialog-cancel" class="px-4 py-2 rounded-xl text-sm font-bold text-muted hover:bg-cream transition">إلغاء</button>
+        <button type="button" id="dialog-confirm" class="px-5 py-2 rounded-xl text-sm font-bold bg-tomato text-white hover:bg-tomato-dark transition">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOP NAVBAR
+  ========================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-borderWarm shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      
+      <!-- Brand Identity -->
+      <a href="#home" onclick="switchView('store')" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-tomato text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 11h.01"/><path d="M11 15h.01"/><path d="M16 16h.01"/>
+            <path d="m2 16 20 6-6-20A20 20 0 0 0 2 16"/>
+            <path d="M5.71 17.11a17.04 17.04 0 0 1 11.4-11.4"/>
+          </svg>
         </div>
         <div>
-          <div id="headerRestaurantName" class="font-heading font-extrabold text-lg sm:text-xl text-charcoal leading-tight">سافوري بيتزا</div>
-          <div class="text-xs text-muted font-medium">Savory Pizza • بيتزا وفطائر ومشروبات</div>
+          <span class="font-heading font-black text-lg sm:text-xl text-charcoal block leading-tight">سافوري بيتزا</span>
+          <span class="text-[11px] font-bold tracking-wider text-basil block">Savory Pizza</span>
         </div>
-      </button>
+      </a>
 
-      <div class="flex items-center gap-2">
-        <span id="dbStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          جاري الاتصال...
-        </span>
+      <!-- Quick Navigation Links -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-charcoal/85">
+        <a href="#home" onclick="switchView('store')" class="hover:text-tomato transition">الرئيسية</a>
+        <a href="#menu-section" onclick="switchView('store')" class="hover:text-tomato transition">المنيو</a>
+        <a id="nav-promotions-link" href="#promotions-section" onclick="switchView('store')" class="hidden text-tomato hover:text-tomato-dark transition items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-tomato animate-ping"></span>
+          <span>العروض</span>
+        </a>
+        <a href="#why-us-section" onclick="switchView('store')" class="hover:text-tomato transition">لماذا سافوري؟</a>
+        <a href="#location-section" onclick="switchView('store')" class="hover:text-tomato transition">الصالة والموقع</a>
+      </nav>
 
-        <button onclick="setView(state.view === 'admin' ? 'customer' : 'admin')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-borderWarm bg-cream hover:bg-amber-50 text-sm font-bold text-charcoal transition">
-          <i data-lucide="shield-check" class="w-4 h-4 text-tomato"></i>
+      <!-- Admin & Cart Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" onclick="openAdminPanel()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-charcoal bg-cream hover:bg-borderWarm/60 border border-borderWarm transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4 text-basil"></i>
           <span>الأدمن</span>
         </button>
 
-        <button onclick="toggleCartDrawer(true)" class="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tomato hover:bg-tomato-dark text-white text-sm font-bold shadow-sm transition">
-          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        <button type="button" onclick="toggleCartDrawer(true)" class="relative px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+          <i data-lucide="shopping-bag" class="w-4 h-4 sm:w-5 sm:h-5"></i>
           <span>السلة</span>
-          <span id="cartCountBadge" class="bg-white text-tomato text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+          <span id="header-cart-badge" class="bg-white text-tomato font-heading font-black text-xs px-2 py-0.5 rounded-full">0</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- شريط تنبيه حالة الاتصال -->
-  <div id="statusBanner" class="hidden"></div>
+  <!-- =========================================================
+       STOREFRONT VIEW
+  ========================================================== -->
+  <main id="storefront-view" class="flex-1">
 
-  <!-- المحتوى الرئيسي -->
-  <main id="appMain" class="flex-1"></main>
+    <!-- HERO SECTION -->
+    <section id="home" class="relative overflow-hidden pt-8 pb-12 sm:pt-14 sm:pb-20 bg-gradient-to-b from-white to-cream border-b border-borderWarm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-  <!-- تذييل الصفحة -->
-  <footer class="bg-surface border-t border-borderWarm mt-14">
-    <div class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-      <div>
-        <h3 id="footerName" class="font-heading font-extrabold text-base text-charcoal mb-2">سافوري بيتزا - Savory Pizza</h3>
-        <p id="footerAddress" class="text-muted leading-relaxed">صالة جلوس وطلبات توصيل</p>
-        <p id="footerHours" class="text-muted mt-1">يومياً من 11:00 ص إلى 11:00 م</p>
+          <div class="lg:col-span-7 text-center lg:text-right space-y-5">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-basil-light text-basil font-bold text-xs sm:text-sm border border-basil/20">
+              <i data-lucide="flame" class="w-4 h-4 text-tomato"></i>
+              <span>مكونات طازجة يومياً • تحضير فوري عند الطلب</span>
+            </div>
+
+            <h1 class="font-heading font-black text-3xl sm:text-5xl lg:text-[52px] text-charcoal leading-[1.2]">
+              بيتزا وفطائر <span class="text-tomato">طازجة</span> تُحضّر لحظة طلبك
+            </h1>
+
+            <p class="text-muted text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+              نقدم في <strong class="text-charcoal">سافوري بيتزا</strong> بيتزا شهية، فطائر مخبوزة فوراً، ومشروبات باردة منعشة — استمتع بأجواء الصالة المريحة أو اطلب للتوصيل والاستلام السريع.
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1 text-xs sm:text-sm font-bold text-charcoal">
+              <span class="bg-white px-3.5 py-1.5 rounded-xl border border-borderWarm flex items-center gap-1.5 shadow-2xs">
+                <i data-lucide="sparkles" class="w-4 h-4 text-basil"></i> مكونات طازجة عند الطلب
+              </span>
+              <span class="bg-white px-3.5 py-1.5 rounded-xl border border-borderWarm flex items-center gap-1.5 shadow-2xs">
+                <i data-lucide="zap" class="w-4 h-4 text-tomato"></i> تجهيز سريع
+              </span>
+              <span class="bg-white px-3.5 py-1.5 rounded-xl border border-borderWarm flex items-center gap-1.5 shadow-2xs">
+                <i data-lucide="armchair" class="w-4 h-4 text-basil"></i> صالة وتوصيل / استلام
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
+              <a href="#menu-section" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-base shadow-md shadow-tomato/20 transition flex items-center justify-center gap-2">
+                <span>تصفح المنيو واطلب الآن</span>
+                <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+              </a>
+              <a href="#location-section" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-cream text-charcoal font-heading font-bold text-base border border-borderWarm transition flex items-center justify-center gap-2">
+                <i data-lucide="map-pin" class="w-5 h-5 text-basil"></i>
+                <span>الموقع وساعات العمل</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="relative rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-white aspect-[4/3]">
+              <img 
+                src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80" 
+                alt="سافوري بيتزا طازجة" 
+                class="w-full h-full object-cover"
+                onerror="this.onerror=null; this.src='https://placehold.co/800x600/D9381E/FFFFFF?text=Savory+Pizza';"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent flex flex-col justify-end p-5 text-white">
+                <span class="text-xs font-bold bg-basil px-2.5 py-1 rounded-lg self-start">تحضير فوري وسريع</span>
+                <p class="font-heading font-extrabold text-lg sm:text-xl mt-2">بيتزا • فطائر • مشروبات باردة</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
-      <div>
-        <h3 class="font-heading font-extrabold text-base text-charcoal mb-2">التواصل والطلبات</h3>
-        <p id="footerWhatsapp" class="text-muted">واتساب الطلبات: غير محدد بعد</p>
-        <p id="footerPhone" class="text-muted mt-1">هاتف المطعم: غير محدد بعد</p>
+    </section>
+
+    <!-- PROMOTIONS SECTION (Visible ONLY when active promotions exist) -->
+    <section id="promotions-section" class="hidden py-10 bg-tomato-light/65 border-b border-borderWarm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-6">
+          <span class="text-xs font-bold text-tomato bg-white px-3 py-1 rounded-full border border-tomato/20">عروض متاحة حالياً</span>
+          <h2 class="font-heading font-black text-2xl sm:text-3xl text-charcoal mt-2">عروض سافوري بيتزا</h2>
+        </div>
+        <div id="promotions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
-      <div class="md:text-left flex flex-col md:items-end justify-between">
-        <p class="text-xs text-muted">جميع الأسعار بالعملة المحلية (SDG) • طلب مباشر عبر واتساب</p>
-        <button onclick="setView('admin')" class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-tomato hover:underline">
-          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-          إدارة المطعم وقاعدة البيانات
+    </section>
+
+    <!-- INTERACTIVE MENU SECTION -->
+    <section id="menu-section" class="py-12 sm:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <span class="text-xs sm:text-sm font-bold text-basil bg-basil-light px-3.5 py-1 rounded-full">قائمة الطعام</span>
+          <h2 class="font-heading font-black text-2xl sm:text-4xl text-charcoal mt-2">اختر ما تشتهي الآن</h2>
+          <p class="text-muted text-sm sm:text-base mt-1.5">اختر الحجم للبيتزا والفطائر، أضف ملاحظاتك لكل صنف، وأكمل طلبك عبر واتساب</p>
+        </div>
+
+        <!-- Category Tabs & Search -->
+        <div class="sticky top-16 sm:top-20 z-30 bg-cream/95 backdrop-blur-md py-3 mb-7 border-b border-borderWarm">
+          <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+              <button type="button" onclick="setMenuCategory('all')" data-menu-cat="all" class="menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-tomato text-white shadow-2xs transition">
+                الكل
+              </button>
+              <button type="button" onclick="setMenuCategory('pizza')" data-menu-cat="pizza" class="menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-tomato transition">
+                🍕 البيتزا
+              </button>
+              <button type="button" onclick="setMenuCategory('pies')" data-menu-cat="pies" class="menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-tomato transition">
+                🥧 الفطائر
+              </button>
+              <button type="button" onclick="setMenuCategory('cold_drinks')" data-menu-cat="cold_drinks" class="menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-tomato transition">
+                🥤 المشروبات الباردة
+              </button>
+            </div>
+
+            <div class="relative w-full md:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input 
+                type="text" 
+                id="menu-search-input" 
+                oninput="renderMenuGrid()" 
+                placeholder="ابحث في المنيو..." 
+                class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-white border border-borderWarm text-sm focus:outline-none focus:border-tomato transition"
+              />
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Menu Cards Grid -->
+        <div id="menu-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+
+        <!-- Empty Menu State -->
+        <div id="menu-empty-state" class="hidden text-center py-14 bg-white rounded-3xl border border-borderWarm">
+          <div class="w-14 h-14 rounded-2xl bg-cream text-muted flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="search-x" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-heading font-bold text-lg text-charcoal">لا توجد أصناف مطابقة</h3>
+          <p class="text-muted text-sm mt-1">جرّب كلمة بحث أخرى أو اختر قسماً آخر</p>
+          <button type="button" onclick="resetMenuSearch()" class="mt-4 px-5 py-2 rounded-xl bg-tomato text-white font-bold text-sm">إظهار جميع الأصناف</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- WHY SAVORY PIZZA (3-CARD STRIP) -->
+    <section id="why-us-section" class="py-12 bg-white border-y border-borderWarm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <h2 class="font-heading font-black text-2xl sm:text-3xl text-charcoal">لماذا سافوري بيتزا؟</h2>
+          <p class="text-muted text-sm sm:text-base mt-1">نهتم بأدق التفاصيل من اختيار المكونات حتى وصول طلبك</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="p-6 rounded-2xl bg-cream border border-borderWarm">
+            <div class="w-12 h-12 rounded-2xl bg-basil-light text-basil flex items-center justify-center mb-4">
+              <i data-lucide="sprout" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-charcoal">مكونات طازجة يومياً</h3>
+            <p class="text-muted text-sm mt-1.5 leading-relaxed">عجينة تحضر يومياً، خضروات طازجة، وجبن وأجبان مختارة بعناية لمذاق متوازن وثابت.</p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-cream border border-borderWarm">
+            <div class="w-12 h-12 rounded-2xl bg-tomato-light text-tomato flex items-center justify-center mb-4">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-charcoal">تحضير فوري عند الطلب</h3>
+            <p class="text-muted text-sm mt-1.5 leading-relaxed">نبدأ بتحضير وخبز البيتزا والفطائر فوراً لحظة تأكيد طلبك لتصلك ساخنة وشهية.</p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-cream border border-borderWarm">
+            <div class="w-12 h-12 rounded-2xl bg-basil-light text-basil flex items-center justify-center mb-4">
+              <i data-lucide="timer" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-charcoal">سرعة وسهولة في الطلب</h3>
+            <p class="text-muted text-sm mt-1.5 leading-relaxed">تجهيز سريع في الصالة أو للاستلام والتوصيل مع إرسال الطلب بوضوح عبر واتساب.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOUNGE, LOCATION & WORKING HOURS SECTION -->
+    <section id="location-section" class="py-12 sm:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-3xl border border-borderWarm shadow-2xs overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+
+            <div class="lg:col-span-7 p-6 sm:p-10 space-y-6">
+              <div>
+                <span class="text-xs font-bold text-basil bg-basil-light px-3 py-1 rounded-full">الصالة، الموقع، وساعات العمل</span>
+                <h2 class="font-heading font-black text-2xl sm:text-3xl text-charcoal mt-2">أجواء مريحة وتواصل مباشر</h2>
+                <p class="text-muted text-sm sm:text-base mt-2 leading-relaxed">
+                  نرحب بكم في صالة <strong>سافوري بيتزا</strong> المريحة، كما نوفر خدمة الاستلام السريع والتوصيل إلى مختلف الأحياء مع حساب المسافة بوضوح.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-cream border border-borderWarm flex items-start gap-3">
+                  <div class="p-2.5 rounded-xl bg-white text-tomato shrink-0">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="font-heading font-bold text-sm text-charcoal">عنوان المطعم</h4>
+                    <p id="display-address" class="text-muted text-sm mt-0.5">-</p>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-cream border border-borderWarm flex items-start gap-3">
+                  <div class="p-2.5 rounded-xl bg-white text-basil shrink-0">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="font-heading font-bold text-sm text-charcoal">ساعات العمل</h4>
+                    <p id="display-hours" class="text-muted text-sm mt-0.5">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a id="contact-whatsapp-link" href="#" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-sm transition flex items-center gap-2 shadow-2xs">
+                  <i data-lucide="message-circle" class="w-5 h-5"></i>
+                  <span>واتساب المطعم</span>
+                </a>
+                <a id="contact-phone-link" href="#" class="px-5 py-3 rounded-xl bg-cream hover:bg-borderWarm/60 text-charcoal font-bold text-sm border border-borderWarm transition flex items-center gap-2">
+                  <i data-lucide="phone" class="w-4 h-4 text-tomato"></i>
+                  <span id="display-phone" dir="ltr">-</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-cream border-t lg:border-t-0 lg:border-r border-borderWarm p-6 sm:p-8 flex flex-col justify-center">
+              <div class="rounded-2xl bg-white border border-borderWarm p-6 text-center space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-tomato-light text-tomato flex items-center justify-center mx-auto">
+                  <i data-lucide="compass" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-heading font-extrabold text-lg text-charcoal">موقع سافوري بيتزا على الخريطة</h3>
+                <p id="display-map-address" class="text-muted text-xs sm:text-sm">-</p>
+                <p id="display-coords" class="text-[11px] font-mono text-muted" dir="ltr">-</p>
+                <a id="display-map-url" href="#" target="_blank" rel="noopener" class="mt-2 px-5 py-2.5 rounded-xl bg-charcoal hover:bg-tomato text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+                  <span>فتح الخريطة (Google Maps)</span>
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       ADMIN PANEL VIEW
+  ========================================================== -->
+  <section id="admin-view" class="hidden flex-1 py-8 sm:py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Admin Top Bar -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-tomato-light text-tomato font-bold text-xs">لوحة الإدارة</span>
+            <span id="supabase-status-pill" class="px-2.5 py-0.5 rounded-lg bg-cream text-muted font-bold text-xs border border-borderWarm">وضع محلي / افتراضي</span>
+          </div>
+          <h1 class="font-heading font-black text-xl sm:text-2xl text-charcoal mt-1.5">إدارة مطعم سافوري بيتزا</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="syncAllFromSupabase(true)" class="px-3.5 py-2.5 rounded-xl bg-cream hover:bg-borderWarm/60 text-charcoal border border-borderWarm font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-basil"></i>
+            <span>مزامنة</span>
+          </button>
+          <button type="button" onclick="switchView('store')" class="px-4 py-2.5 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>عرض الموقع</span>
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-4 py-2.5 rounded-xl bg-charcoal hover:bg-tomato text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Section Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-6">
+        <button type="button" onclick="switchAdminTab('menu')" data-admin-tab="menu" class="admin-tab shrink-0 px-5 py-3 rounded-2xl font-heading font-bold text-sm bg-charcoal text-white transition flex items-center gap-2">
+          <i data-lucide="utensils" class="w-4 h-4"></i>
+          <span>الأصناف والأسعار</span>
         </button>
+        <button type="button" onclick="switchAdminTab('zones')" data-admin-tab="zones" class="admin-tab shrink-0 px-5 py-3 rounded-2xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-charcoal transition flex items-center gap-2">
+          <i data-lucide="bike" class="w-4 h-4"></i>
+          <span>أحياء التوصيل</span>
+        </button>
+        <button type="button" onclick="switchAdminTab('promotions')" data-admin-tab="promotions" class="admin-tab shrink-0 px-5 py-3 rounded-2xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-charcoal transition flex items-center gap-2">
+          <i data-lucide="tag" class="w-4 h-4"></i>
+          <span>العروض</span>
+        </button>
+        <button type="button" onclick="switchAdminTab('settings')" data-admin-tab="settings" class="admin-tab shrink-0 px-5 py-3 rounded-2xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-charcoal transition flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>الموقع، GPS، الأمان، وSupabase</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: MENU ITEMS -->
+      <div id="admin-panel-menu" class="space-y-6">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="admin-item-form-title" class="font-heading font-extrabold text-lg text-charcoal">إضافة صنف جديد</h2>
+            <button type="button" id="admin-cancel-item-edit" onclick="resetAdminItemForm()" class="hidden text-xs font-bold text-tomato hover:underline">إلغاء التعديل</button>
+          </div>
+
+          <form onsubmit="handleSaveMenuItem(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <input type="hidden" id="admin-item-id" />
+
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-charcoal mb-1">اسم الصنف *</label>
+              <input type="text" id="admin-item-name" required placeholder="مثال: بيتزا مارجريتا" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm focus:outline-none focus:border-tomato" />
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-charcoal mb-1">القسم *</label>
+              <select id="admin-item-category" onchange="toggleAdminItemPricingFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-bold focus:outline-none focus:border-tomato">
+                <option value="pizza">🍕 البيتزا</option>
+                <option value="pies">🥧 الفطائر</option>
+                <option value="cold_drinks">🥤 المشروبات الباردة</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-charcoal mb-1">رابط الصورة (اختياري)</label>
+              <input type="url" id="admin-item-image" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm focus:outline-none focus:border-tomato" dir="ltr" />
+            </div>
+
+            <div class="md:col-span-8">
+              <label class="block text-xs font-bold text-charcoal mb-1">وصف المكونات الطازجة</label>
+              <input type="text" id="admin-item-desc" placeholder="عجينة طازجة، صلصة خاصة، جبن موزاريلا..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm focus:outline-none focus:border-tomato" />
+            </div>
+
+            <div class="md:col-span-4 flex items-end">
+              <label class="flex items-center gap-2.5 cursor-pointer bg-cream px-4 py-2.5 rounded-xl border border-borderWarm w-full">
+                <input type="checkbox" id="admin-item-available" checked class="w-4 h-4 accent-basil" />
+                <span class="text-sm font-bold text-charcoal">متوفر حالياً</span>
+              </label>
+            </div>
+
+            <!-- Pizza / Pies Sizes Pricing -->
+            <div id="admin-sizes-pricing-box" class="md:col-span-12 grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-cream border border-borderWarm">
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">سعر الصغير (SDG) *</label>
+                <input type="number" id="admin-price-small" min="0" step="50" placeholder="8500" class="w-full px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">سعر الوسط (SDG) *</label>
+                <input type="number" id="admin-price-medium" min="0" step="50" placeholder="12000" class="w-full px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">سعر الكبير (SDG) *</label>
+                <input type="number" id="admin-price-large" min="0" step="50" placeholder="15500" class="w-full px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-sm" />
+              </div>
+            </div>
+
+            <!-- Cold Drink Regular Pricing -->
+            <div id="admin-drink-pricing-box" class="hidden md:col-span-12 p-4 rounded-2xl bg-cream border border-borderWarm">
+              <div class="max-w-xs">
+                <label class="block text-xs font-bold text-charcoal mb-1">سعر المشروب (SDG) *</label>
+                <input type="number" id="admin-price-regular" min="0" step="50" placeholder="3000" class="w-full px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-sm" />
+              </div>
+            </div>
+
+            <div class="md:col-span-12 flex justify-end">
+              <button type="submit" id="admin-item-submit-btn" class="px-6 py-3 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-sm transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>حفظ الصنف</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <h3 class="font-heading font-extrabold text-lg text-charcoal mb-4">قائمة الأصناف (<span id="admin-items-total-count">0</span>)</h3>
+          <div id="admin-items-list" class="divide-y divide-borderWarm"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DELIVERY ZONES -->
+      <div id="admin-panel-zones" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="admin-zone-form-title" class="font-heading font-extrabold text-lg text-charcoal">إضافة حي توصيل</h2>
+            <button type="button" id="admin-cancel-zone-edit" onclick="resetAdminZoneForm()" class="hidden text-xs font-bold text-tomato hover:underline">إلغاء التعديل</button>
+          </div>
+
+          <form onsubmit="handleSaveDeliveryZone(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <input type="hidden" id="admin-zone-id" />
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-bold text-charcoal mb-1">اسم الحي / المنطقة *</label>
+              <input type="text" id="admin-zone-name" required placeholder="مثال: الرياض / المنشية" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-charcoal mb-1">المسافة التقريبية (كم)</label>
+              <input type="number" step="0.1" min="0" id="admin-zone-km" placeholder="3.5" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-charcoal mb-1">رسوم التوصيل (SDG) *</label>
+              <input type="number" min="0" step="50" id="admin-zone-fee" required placeholder="2500" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="sm:col-span-2 flex items-end">
+              <button type="submit" id="admin-zone-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-sm transition">حفظ الحي</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <h3 class="font-heading font-extrabold text-lg text-charcoal mb-4">أحياء التوصيل المسجلة</h3>
+          <div id="admin-zones-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PROMOTIONS -->
+      <div id="admin-panel-promotions" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <h2 class="font-heading font-extrabold text-lg text-charcoal mb-4">إضافة عرض جديد</h2>
+          <p class="text-xs text-muted mb-4">يظهر قسم العروض في واجهة الزبائن فقط عندما يكون هناك عرض واحد نشط على الأقل.</p>
+
+          <form onsubmit="handleAddPromotion(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-charcoal mb-1">عنوان العرض *</label>
+              <input type="text" id="admin-promo-title" required placeholder="مثال: عرض بيتزا وسط + مشروب" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-charcoal mb-1">تفاصيل العرض *</label>
+              <input type="text" id="admin-promo-desc" required placeholder="وصف مختصر لمحتوى العرض" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-charcoal mb-1">سعر العرض (SDG) *</label>
+              <input type="number" min="0" step="50" id="admin-promo-price" required placeholder="14000" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+            </div>
+            <div class="md:col-span-12 flex justify-end">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-bold text-sm transition">إضافة العرض</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs">
+          <h3 class="font-heading font-extrabold text-lg text-charcoal mb-4">قائمة العروض</h3>
+          <div id="admin-promotions-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: RESTAURANT INFO, GPS, SECURITY & SUPABASE -->
+      <div id="admin-panel-settings" class="hidden space-y-6">
+
+        <!-- Supabase Connection Box -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs space-y-4">
+          <div>
+            <h2 class="font-heading font-extrabold text-lg text-charcoal flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-basil"></i>
+              <span>إعدادات الاتصال بقاعدة البيانات (Supabase)</span>
+            </h2>
+            <p class="text-xs text-muted mt-0.5">أدخل رابط المشروع ومفتاح <code>anon</code> / النشر العام لمزامنة الأصناف والأحياء والعروض والإعدادات مع قاعدة البيانات.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">Supabase Project URL</label>
+              <input type="url" id="admin-sb-url" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-xs font-mono" dir="ltr" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">Supabase Anon Key</label>
+              <input type="password" id="admin-sb-key" placeholder="sb_publishable_..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-xs font-mono" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveSupabaseConfigAndSync()" class="px-5 py-2.5 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-xs transition flex items-center gap-1.5">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span>حفظ الربط ومزامنة Supabase</span>
+            </button>
+            <button type="button" onclick="clearSupabaseConfig()" class="px-4 py-2.5 rounded-xl bg-cream hover:bg-borderWarm/60 text-charcoal font-bold text-xs border border-borderWarm transition">
+              العمل محلياً فقط
+            </button>
+          </div>
+        </div>
+
+        <!-- Restaurant Location, GPS, Pricing & Admin Auth Form -->
+        <form onsubmit="handleSaveStoreSettings(event)" class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-2xs space-y-6">
+          
+          <div>
+            <h2 class="font-heading font-extrabold text-lg text-charcoal flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-5 h-5 text-tomato"></i>
+              <span>إحداثيات موقع المطعم وتسعير المسافة (GPS)</span>
+            </h2>
+            <p class="text-xs text-muted mt-0.5">يمكنك التقاط موقعك الحالي، أو لصق رابط خرائط Google لاستخراج الإحداثيات، أو إدخالها يدوياً.</p>
+          </div>
+
+          <!-- GPS Capture + URL Parser -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 p-4 rounded-2xl bg-basil-light/70 border border-basil/25 flex flex-col justify-between gap-3">
+              <div>
+                <h4 class="font-heading font-bold text-xs text-charcoal">التقاط موقع المطعم الحالي</h4>
+                <p class="text-[11px] text-muted mt-0.5">قراءة إحداثيات GPS الحالية للمتصفح</p>
+              </div>
+              <button type="button" id="btn-capture-store-gps" onclick="captureStoreGPS()" class="w-full py-2.5 px-3 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                <span>التقاط GPS الآن</span>
+              </button>
+            </div>
+
+            <div class="lg:col-span-8 p-4 rounded-2xl bg-cream border border-borderWarm space-y-2">
+              <label class="block font-heading font-bold text-xs text-charcoal">استخراج الإحداثيات من رابط Google Maps أو نص (Lat, Lng)</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="admin-maps-url-input" placeholder="الصق رابط Google Maps أو اكتب: 15.5685, 32.5768" class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-xs font-mono" dir="ltr" />
+                <button type="button" onclick="extractCoordinatesFromMapsInput()" class="px-4 py-2 rounded-xl bg-charcoal hover:bg-tomato text-white font-bold text-xs transition shrink-0">
+                  استخراج الإحداثيات
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lat / Lng / Distance Rules -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-2xl bg-cream/70 border border-borderWarm">
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">خط العرض (Lat) *</label>
+              <input type="number" step="any" id="set-lat" required class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs font-mono" dir="ltr" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">خط الطول (Lng) *</label>
+              <input type="number" step="any" id="set-lng" required class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs font-mono" dir="ltr" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">المسافة الأساسية (كم) *</label>
+              <input type="number" step="0.5" min="0" id="set-base-km" required class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">رسوم المسافة الأساسية (SDG) *</label>
+              <input type="number" step="50" min="0" id="set-base-fee" required class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1">سعر كل كم إضافي (SDG) *</label>
+              <input type="number" step="50" min="0" id="set-per-km-fee" required class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs" />
+            </div>
+          </div>
+
+          <!-- Restaurant Contact & Hours -->
+          <div class="pt-4 border-t border-borderWarm">
+            <h3 class="font-heading font-extrabold text-base text-charcoal mb-3">معلومات المطعم وساعات العمل</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">اسم المطعم</label>
+                <input type="text" id="set-restaurant-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">رقم واتساب الطلبات (بدون +)</label>
+                <input type="text" id="set-whatsapp" required placeholder="249900000000" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-mono" dir="ltr" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">رقم الهاتف</label>
+                <input type="text" id="set-phone" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-mono" dir="ltr" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">ساعات العمل</label>
+                <input type="text" id="set-hours" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-charcoal mb-1">العنوان</label>
+                <input type="text" id="set-address" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Credentials -->
+          <div class="pt-4 border-t border-borderWarm">
+            <h3 class="font-heading font-extrabold text-base text-charcoal mb-3 flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-tomato"></i>
+              <span>بيانات دخول الأدمن</span>
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">اسم المستخدم *</label>
+                <input type="text" id="set-admin-user" required minlength="2" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-bold" dir="ltr" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1">كلمة المرور *</label>
+                <input type="text" id="set-admin-pass" required minlength="4" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-bold" dir="ltr" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-7 py-3 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-sm shadow-sm transition flex items-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>حفظ جميع الإعدادات</span>
+            </button>
+          </div>
+        </form>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FOOTER
+  ========================================================== -->
+  <footer class="bg-charcoal text-white/80 py-8 mt-auto pb-24 sm:pb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
+      <div>
+        <span class="font-heading font-black text-lg text-white">سافوري بيتزا | Savory Pizza</span>
+        <p class="text-xs text-white/60 mt-0.5">مكونات طازجة • تحضير فوري • صالة وتوصيل واستلام</p>
+      </div>
+      <div class="text-xs text-white/60">
+        الأسعار بالجنيه السوداني (<span class="text-white font-bold">SDG</span>) • © <span id="footer-year"></span> سافوري بيتزا
       </div>
     </div>
   </footer>
 
-  <!-- درج السلة الجانبي -->
-  <div id="cartDrawerBackdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 bg-black/50 z-50 hidden"></div>
-  <aside id="cartDrawer" class="fixed top-0 left-0 h-full w-full max-w-md bg-surface z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
-    <div class="p-4 border-b border-borderWarm flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="shopping-bag" class="w-5 h-5 text-tomato"></i>
-        <h2 class="font-heading font-extrabold text-lg">سلة الطلبات</h2>
+  <!-- =========================================================
+       STICKY MOBILE CART BAR
+  ========================================================== -->
+  <div id="mobile-sticky-cart" class="fixed bottom-3 left-4 right-4 z-30 sm:hidden hidden">
+    <button type="button" onclick="toggleCartDrawer(true)" class="w-full py-3.5 px-4 rounded-2xl bg-charcoal text-white shadow-xl border border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span id="mobile-cart-count" class="bg-tomato text-white font-heading font-black text-xs w-7 h-7 rounded-xl flex items-center justify-center">0</span>
+        <span class="font-heading font-bold text-sm">عرض السلة والطلب</span>
       </div>
-      <button onclick="toggleCartDrawer(false)" class="p-2 rounded-lg hover:bg-cream text-muted">
+      <span id="mobile-cart-total" class="font-heading font-extrabold text-sm text-amber-300">0 SDG</span>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       ADMIN LOGIN MODAL
+  ========================================================== -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-borderWarm animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2.5 rounded-2xl bg-tomato-light text-tomato">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-heading font-extrabold text-lg text-charcoal">دخول الأدمن</h3>
+            <p class="text-xs text-muted">سافوري بيتزا - إدارة النظام</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminLoginModal()" class="p-1.5 rounded-xl text-muted hover:bg-cream">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-charcoal mb-1">اسم المستخدم</label>
+          <input type="text" id="login-username" required placeholder="admin" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-bold focus:outline-none focus:border-tomato" dir="ltr" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-charcoal mb-1">كلمة المرور</label>
+          <input type="password" id="login-password" required placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-bold focus:outline-none focus:border-tomato" dir="ltr" />
+        </div>
+        <p id="login-error-msg" class="hidden text-xs font-bold text-red-600 bg-red-50 py-2 px-3 rounded-xl text-center">بيانات الدخول غير صحيحة</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-sm transition">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SMART WHATSAPP CART DRAWER
+  ========================================================== -->
+  <div id="cart-backdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden"></div>
+
+  <aside id="cart-drawer" class="fixed top-0 bottom-0 left-0 z-50 w-full max-w-md bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
+    
+    <div class="p-4 sm:p-5 border-b border-borderWarm flex items-center justify-between bg-cream/70">
+      <div class="flex items-center gap-2.5">
+        <div class="p-2 rounded-xl bg-tomato text-white">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-heading font-black text-lg text-charcoal">سلة الطلبات</h3>
+          <p class="text-xs text-muted">إرسال مباشر ومنسق عبر واتساب</p>
+        </div>
+      </div>
+      <button type="button" onclick="toggleCartDrawer(false)" class="p-2 rounded-xl hover:bg-cream text-muted hover:text-charcoal transition">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
 
-    <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-
-    <div class="p-4 border-t border-borderWarm bg-cream space-y-3">
-      <div class="grid grid-cols-3 gap-2 text-xs font-bold">
-        <button type="button" onclick="setOrderType('delivery')" id="btnOrderDelivery" class="py-2.5 px-2 rounded-xl border transition text-center">توصيل للمنزل</button>
-        <button type="button" onclick="setOrderType('pickup')" id="btnOrderPickup" class="py-2.5 px-2 rounded-xl border transition text-center">استلام من الفرع</button>
-        <button type="button" onclick="setOrderType('dine_in')" id="btnOrderDineIn" class="py-2.5 px-2 rounded-xl border transition text-center">داخل الصالة</button>
+    <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+      
+      <div id="cart-empty" class="text-center py-12">
+        <div class="w-16 h-16 rounded-3xl bg-cream text-muted flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="shopping-cart" class="w-8 h-8"></i>
+        </div>
+        <h4 class="font-heading font-bold text-base text-charcoal">السلة فارغة</h4>
+        <p class="text-muted text-xs mt-1">أضف بيتزا أو فطائر أو مشروبات باردة للبدء</p>
       </div>
 
-      <div id="cartDeliveryBox" class="space-y-2 bg-surface p-3 rounded-xl border border-borderWarm text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <label class="font-bold text-charcoal">طريقة حساب التوصيل:</label>
-          <div class="flex gap-1">
-            <button type="button" onclick="setDeliveryMethod('gps')" id="btnMethodGps" class="px-2.5 py-1 rounded-lg font-bold border">GPS</button>
-            <button type="button" onclick="setDeliveryMethod('zone')" id="btnMethodZone" class="px-2.5 py-1 rounded-lg font-bold border">الأحياء</button>
+      <div id="cart-items-list" class="space-y-3 hidden"></div>
+
+      <div id="cart-order-details" class="hidden space-y-4 pt-3 border-t border-borderWarm">
+        
+        <!-- Order Type -->
+        <div>
+          <label class="block font-heading font-bold text-xs text-charcoal mb-2">نوع الطلب</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setCartOrderType('delivery')" data-order-mode="delivery" class="order-mode-btn py-2.5 px-2 rounded-xl text-xs font-bold border bg-tomato text-white border-tomato transition flex flex-col items-center gap-1">
+              <i data-lucide="bike" class="w-4 h-4"></i>
+              <span>توصيل</span>
+            </button>
+            <button type="button" onclick="setCartOrderType('pickup')" data-order-mode="pickup" class="order-mode-btn py-2.5 px-2 rounded-xl text-xs font-bold border bg-cream text-charcoal border-borderWarm transition flex flex-col items-center gap-1">
+              <i data-lucide="store" class="w-4 h-4"></i>
+              <span>استلام من المطعم</span>
+            </button>
+            <button type="button" onclick="setCartOrderType('dine_in')" data-order-mode="dine_in" class="order-mode-btn py-2.5 px-2 rounded-xl text-xs font-bold border bg-cream text-charcoal border-borderWarm transition flex flex-col items-center gap-1">
+              <i data-lucide="utensils" class="w-4 h-4"></i>
+              <span>داخل الصالة</span>
+            </button>
           </div>
         </div>
 
-        <div id="gpsDeliveryControls" class="space-y-2 pt-1">
-          <button type="button" onclick="detectCustomerGPS()" class="w-full py-2 px-3 rounded-xl bg-basil-light text-basil-dark font-bold flex items-center justify-center gap-1.5 hover:bg-basil/20 transition">
-            <i data-lucide="map-pin" class="w-4 h-4"></i>
-            <span>تحديد موقعي الحالي وحساب المسافة</span>
+        <!-- Delivery Zone + Auto GPS -->
+        <div id="cart-delivery-panel" class="p-3.5 rounded-2xl bg-cream border border-borderWarm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-heading font-bold text-xs text-charcoal">حساب التوصيل</span>
+            <span id="cart-delivery-badge" class="text-[11px] font-bold text-basil bg-basil-light px-2 py-0.5 rounded-md">اختر الحي أو GPS</span>
+          </div>
+
+          <button type="button" id="cart-gps-btn" onclick="detectCustomerGPS()" class="w-full py-2.5 px-3 rounded-xl bg-basil hover:bg-basil-dark text-white font-bold text-xs transition flex items-center justify-center gap-2">
+            <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+            <span>تحديد موقعي تلقائياً (GPS)</span>
           </button>
-          <p id="gpsDistanceInfo" class="text-muted text-[11px] leading-relaxed">اضغط لتحديد موقعك وحساب رسوم التوصيل تلقائياً حسب المسافة.</p>
+
+          <div id="cart-gps-info" class="hidden p-2.5 rounded-xl bg-white border border-basil/30 text-xs space-y-1">
+            <div class="flex items-center justify-between font-bold text-basil">
+              <span>تم حساب المسافة عبر GPS</span>
+              <span id="cart-gps-distance">0 كم</span>
+            </div>
+            <p class="text-[11px] text-muted">سيُرفق رابط موقعك على الخريطة تلقائياً في رسالة واتساب.</p>
+            <button type="button" onclick="clearCustomerGPS()" class="text-[11px] font-bold text-tomato hover:underline">إلغاء GPS</button>
+          </div>
+
+          <div id="cart-zone-wrapper" class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-muted">أو اختر الحي / المنطقة:</label>
+            <select id="cart-zone-select" onchange="handleCartZoneChange()" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-xs font-bold text-charcoal focus:outline-none focus:border-tomato">
+              <option value="">-- اختر الحي --</option>
+            </select>
+          </div>
+
+          <div>
+            <input type="text" id="cart-address-note" placeholder="وصف العنوان أو أقرب معلم" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs focus:outline-none focus:border-tomato" />
+          </div>
         </div>
 
-        <div id="zoneDeliveryControls" class="hidden space-y-1.5 pt-1">
-          <select id="cartZoneSelect" onchange="onZoneChange(this.value)" class="w-full p-2 rounded-lg border border-borderWarm bg-cream text-charcoal font-medium"></select>
+        <!-- Dine-in Table Number -->
+        <div id="cart-dinein-panel" class="hidden p-3.5 rounded-2xl bg-cream border border-borderWarm">
+          <label class="block font-heading font-bold text-xs text-charcoal mb-1">رقم الطاولة</label>
+          <input type="text" id="cart-table-input" placeholder="مثال: طاولة 3" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs focus:outline-none focus:border-tomato" />
         </div>
 
-        <input id="customerAddressInput" type="text" placeholder="اسم الحي / الشارع / وصف المنزل..." class="w-full p-2 rounded-lg border border-borderWarm bg-cream text-charcoal" />
+        <!-- Customer Info & General Notes -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-charcoal mb-1">الاسم *</label>
+              <input type="text" id="cart-customer-name" placeholder="اسمك" class="w-full px-3 py-2 rounded-xl bg-cream border border-borderWarm text-xs focus:outline-none focus:border-tomato" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-charcoal mb-1">رقم الهاتف</label>
+              <input type="tel" id="cart-customer-phone" placeholder="09xxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-cream border border-borderWarm text-xs focus:outline-none focus:border-tomato" dir="ltr" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-charcoal mb-1">ملاحظات عامة على الطلب</label>
+            <input type="text" id="cart-general-note" placeholder="أي ملاحظات إضافية للطلب..." class="w-full px-3 py-2 rounded-xl bg-cream border border-borderWarm text-xs focus:outline-none focus:border-tomato" />
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="cart-footer" class="hidden p-4 sm:p-5 border-t border-borderWarm bg-cream/80 space-y-3">
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between font-bold text-muted">
+          <span>المجموع الفرعي:</span>
+          <span id="cart-subtotal-val">0 SDG</span>
+        </div>
+        <div class="flex justify-between font-bold text-muted">
+          <span>رسوم التوصيل:</span>
+          <span id="cart-delivery-val">0 SDG</span>
+        </div>
+        <div class="flex justify-between font-heading font-black text-base text-charcoal pt-1.5 border-t border-borderWarm">
+          <span>الإجمالي النهائي:</span>
+          <span id="cart-total-val" class="text-tomato">0 SDG</span>
+        </div>
       </div>
 
-      <input id="customerNameInput" type="text" placeholder="اسم العميل (اختياري)" class="w-full p-2.5 rounded-xl border border-borderWarm bg-surface text-xs" />
-      <input id="customerPhoneInput" type="tel" placeholder="رقم هاتف العميل (اختياري)" class="w-full p-2.5 rounded-xl border border-borderWarm bg-surface text-xs" />
-      <input id="customerNoteInput" type="text" placeholder="ملاحظات إضافية (مثال: بدون فلفل حار...)" class="w-full p-2.5 rounded-xl border border-borderWarm bg-surface text-xs" />
-
-      <div class="space-y-1 text-sm pt-1">
-        <div class="flex justify-between text-muted">
-          <span>مجموع الأصناف</span>
-          <span id="cartSubtotalText" class="font-bold text-charcoal">0 SDG</span>
-        </div>
-        <div class="flex justify-between text-muted">
-          <span>رسوم التوصيل</span>
-          <span id="cartDeliveryFeeText" class="font-bold text-charcoal">0 SDG</span>
-        </div>
-        <div class="flex justify-between text-base font-extrabold text-charcoal pt-1 border-t border-borderWarm">
-          <span>الإجمالي النهائي</span>
-          <span id="cartTotalText" class="text-tomato">0 SDG</span>
-        </div>
-      </div>
-
-      <button type="button" onclick="sendOrderToWhatsApp()" class="w-full py-3 rounded-xl bg-basil hover:bg-basil-dark text-white font-heading font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-        <i data-lucide="message-circle" class="w-5 h-5"></i>
+      <button type="button" onclick="submitOrderViaWhatsApp()" class="w-full py-3.5 px-4 rounded-2xl bg-basil hover:bg-basil-dark text-white font-heading font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+        <i data-lucide="send" class="w-4 h-4"></i>
         <span>إرسال الطلب عبر واتساب</span>
       </button>
     </div>
   </aside>
 
+  <!-- =========================================================
+       APPLICATION LOGIC & SUPABASE INTEGRATION
+  ========================================================== -->
   <script>
-    // =========================================================================
-    // الإعدادات الافتراضية لقاعدة بيانات Supabase (تُستخدم تلقائياً لجميع الزوار)
-    // =========================================================================
-    const DEFAULT_SUPABASE_URL = 'https://avlmdkjwidjfwnwubygd.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_F25SdZ5uPxywo79ijaBqxw_9d48KsrL';
+    // إعدادات Supabase الافتراضية للمشروع (تُستخدم تلقائياً لجميع الزوار)
+    const INITIAL_SUPABASE_URL = 'https://avlmdkjwidjfwnwubygd.supabase.co';
+    const INITIAL_SUPABASE_ANON_KEY = 'sb_publishable_F25SdZ5uPxywo79ijaBqxw_9d48KsrL';
 
-    const STORAGE_KEYS = {
-      SB_URL: 'savory_pizza_sb_url_v1',
-      SB_KEY: 'savory_pizza_sb_key_v1',
-      LOCAL_ONLY: 'savory_pizza_local_only_v1',
-      CART: 'savory_pizza_cart_v1',
-      ADMIN_AUTH: 'savory_pizza_admin_auth_v1'
+    const LOCAL_STATE_KEY = 'savory_pizza_state_v1';
+    const SB_CONFIG_KEY = 'savory_pizza_sb_cfg_v1';
+    const ADMIN_AUTH_SESSION = 'savory_pizza_admin_logged_in';
+
+    const DEFAULT_STATE = {
+      settings: {
+        id: 1,
+        restaurant_name: 'سافوري بيتزا',
+        whatsapp_number: '249900000000',
+        phone_number: '+249 90 000 0000',
+        address: 'الخرطوم - شارع الستين، جوار تقاطع المنشية',
+        working_hours: 'يومياً من 11:00 ص إلى 11:30 م',
+        lat: 15.5685,
+        lng: 32.5768,
+        base_delivery_sdg: 1500,
+        base_km_included: 2.0,
+        per_km_rate_sdg: 500,
+        admin_username: 'admin',
+        admin_password: '1234'
+      },
+      menuItems: [
+        {
+          id: 'item-pizza-1',
+          name: 'بيتزا مارجريتا الكلاسيكية',
+          category: 'pizza',
+          description: 'عجينة طازجة، صلصة طماطم طبيعية، جبن موزاريلا طازج، وأوراق ريحان.',
+          image_url: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 1,
+          pricing: { small: 8500, medium: 12000, large: 15500 }
+        },
+        {
+          id: 'item-pizza-2',
+          name: 'بيتزا دجاج بالخضار الطازجة',
+          category: 'pizza',
+          description: 'قطع دجاج متبلة، فلفل رومي وبصل طازج، زيتون، وجبن موزاريلا ذائب.',
+          image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 2,
+          pricing: { small: 10000, medium: 14000, large: 17500 }
+        },
+        {
+          id: 'item-pizza-3',
+          name: 'بيتزا بيبروني سافوري',
+          category: 'pizza',
+          description: 'شرائح بيبروني شهية مع صلصتنا الخاصة وجبن موزاريلا مخبوز فوراً.',
+          image_url: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 3,
+          pricing: { small: 10500, medium: 14500, large: 18500 }
+        },
+        {
+          id: 'item-pie-1',
+          name: 'فطيرة أجبان طازجة',
+          category: 'pies',
+          description: 'عجينة مخبوزة لحظة الطلب بحشوة أجبان طازجة وحبة البركة.',
+          image_url: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 4,
+          pricing: { small: 6500, medium: 9500, large: 12500 }
+        },
+        {
+          id: 'item-pie-2',
+          name: 'فطيرة لحم مفروم متبل',
+          category: 'pies',
+          description: 'لحم طازج متبل مع طماطم وفلفل رومي وأعشاب داخل فطيرة ساخنة.',
+          image_url: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 5,
+          pricing: { small: 8000, medium: 11500, large: 14500 }
+        },
+        {
+          id: 'item-drink-1',
+          name: 'ليمون بالنعناع الطازج',
+          category: 'cold_drinks',
+          description: 'عصير ليمون طازج مع نعناع أخضر وثلج بارد.',
+          image_url: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 6,
+          pricing: { regular: 3000 }
+        },
+        {
+          id: 'item-drink-2',
+          name: 'موهيتو بارد منعش',
+          category: 'cold_drinks',
+          description: 'مشروب بارد بالليمون والنعناع ونكهة الفواكه.',
+          image_url: 'https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=700&q=80',
+          is_available: true,
+          sort_order: 7,
+          pricing: { regular: 3500 }
+        }
+      ],
+      deliveryZones: [
+        { id: 'zone-1', zone_name: 'المنشية / المعمورة', approx_distance_km: 2.0, delivery_fee_sdg: 1500, is_active: true, sort_order: 1 },
+        { id: 'zone-2', zone_name: 'الرياض / الطائف', approx_distance_km: 4.5, delivery_fee_sdg: 2500, is_active: true, sort_order: 2 },
+        { id: 'zone-3', zone_name: 'العمارات / الخرطوم 2', approx_distance_km: 6.0, delivery_fee_sdg: 3500, is_active: true, sort_order: 3 }
+      ],
+      promotions: []
     };
 
-    const SEED_SETTINGS = {
-      id: 1,
-      restaurant_name: 'سافوري بيتزا - Savory Pizza',
-      whatsapp_number: '',
-      phone_number: '',
-      address: 'صالة جلوس وطلبات توصيل',
-      working_hours: 'يومياً من 11:00 ص إلى 11:00 م',
-      lat: null,
-      lng: null,
-      base_delivery_sdg: 1500,
-      base_km_included: 2.0,
-      per_km_rate_sdg: 500,
-      admin_username: 'admin',
-      admin_password: '1234'
-    };
+    let appState = loadLocalState();
+    let supabaseClient = null;
+    let isSupabaseConnected = false;
 
-    const SEED_MENU = [
-      {
-        id: 'seed-1',
-        name: 'بيتزا مارجريتا طازجة',
-        category: 'pizza',
-        description: 'عجينة تُحضّر يومياً، صلصة طماطم طبيعية، جبن موزاريلا طازج، ولمسة ريحان.',
-        image_url: '',
-        is_available: true,
-        sort_order: 1,
-        pricing: { small: 8000, medium: 11500, large: 15000 }
-      },
-      {
-        id: 'seed-2',
-        name: 'بيتزا دجاج بالخضار',
-        category: 'pizza',
-        description: 'قطع دجاج متبّلة تُحضّر عند الطلب مع فلفل رومي، زيتون، وموزاريلا طازجة.',
-        image_url: '',
-        is_available: true,
-        sort_order: 2,
-        pricing: { small: 9500, medium: 13500, large: 17500 }
-      },
-      {
-        id: 'seed-3',
-        name: 'فطيرة جبن وفلفل',
-        category: 'pies',
-        description: 'مخبوزة طازجة في الفرن بحشوة أجبان غنية وفلفل طازج.',
-        image_url: '',
-        is_available: true,
-        sort_order: 3,
-        pricing: { small: 4500, medium: 6500, large: 8500 }
-      },
-      {
-        id: 'seed-4',
-        name: 'فطيرة لحم مفروم',
-        category: 'pies',
-        description: 'عجينة طرية محضّرة فور الطلب مع حشوة لحم متبّلة وأعشاب.',
-        image_url: '',
-        is_available: true,
-        sort_order: 4,
-        pricing: { small: 5500, medium: 7500, large: 9500 }
-      },
-      {
-        id: 'seed-5',
-        name: 'ليمون بالنعناع بارد',
-        category: 'cold_drinks',
-        description: 'مشروب بار
+    let activeCategory = 'all';
+    let itemSizeSelection = {};
+    let itemNoteOpen = {};
+    let itemNoteText = {};
+
+    let cartItems = [];
+    let cartOrderMode = 'delivery';
+    let selectedZoneId = '';
+    let gpsCalculation = null;
+    let adminLoggedIn = sessionStorage.getItem(ADMIN_AUTH_SESSION) === 'true';
+
+    // ---------------------------------------------------------
+    // STORAGE & SUPABASE CLIENT
+    // ---------------------------------------------------------
+    function sanitizeSupabaseUrl(rawUrl) {
+      return (rawUrl || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          menuItems: Array.isArray(parsed.menuItems) ? parsed.menuItems : structuredClone(DEFAULT_STATE.menuItems),
+          deliveryZones: Array.isArray(parsed.deliveryZones) ? parsed.deliveryZones : structuredClone(DEFAULT_STATE.deliveryZones),
+          promotions: Array.isArray(parsed.promotions) ? parsed.promotions : []
+        };
+      } catch (_) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(appState));
+      } catch (_) {}
+    }
+
+    function getSupabaseCredentials() {
+      try {
+        const raw = localStorage.getItem(SB_CONFIG_KEY);
+        if (raw) {
+          const cfg = JSON.parse(raw);
+          const cleanUrl = sanitizeSupabaseUrl(cfg.url);
+          const cleanKey = (cfg.anonKey || '').trim();
+          if (cleanUrl && cleanKey) return { url: cleanUrl, anonKey: cleanKey };
+        }
+      } catch (_) {}
+      if (INITIAL_SUPABASE_URL && INITIAL_SUPABASE_ANON_KEY) {
+        return {
+          url: sanitizeSupabaseUrl(INITIAL_SUPABASE_URL),
+          anonKey: INITIAL_SUPABASE_ANON_KEY.trim()
+        };
+      }
+      return { url: '', anonKey: '' };
+    }
+
+    function initSupabaseClient() {
+      const { url, anonKey } = getSupabaseCredentials();
+      if (!url || !anonKey || !window.supabase) {
+        supabaseClient = null;
+        isSupabaseConnected = false;
+        updateSupabaseBadge();
+        return false;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(url, anonKey);
+        return true;
+      } catch (_) {
+        supabaseClient = null;
+        isSupabaseConnected = false;
+        updateSupabaseBadge();
+        return false;
+      }
+    }
+
+    function updateSupabaseBadge() {
+      const pill = document.getElementById('supabase-status-pill');
+      if (!pill) return;
+      if (isSupabaseConnected) {
+        pill.textContent = 'متصل بـ Supabase';
+        pill.className = 'px-2.5 py-0.5 rounded-lg bg-basil-light text-basil font-bold text-xs border border-basil/25';
+      } else {
+        pill.textContent = 'وضع محلي / افتراضي';
+        pill.className = 'px-2.5 py-0.5 rounded-lg bg-cream text-muted font-bold text-xs border border-borderWarm';
+      }
+    }
+
+    async function syncAllFromSupabase(showFeedback = false) {
+      if (!initSupabaseClient()) {
+        renderAllStorefront();
+        if (showFeedback) showToast('لم يتم ضبط بيانات Supabase بعد — يتم العرض محلياً', 'info');
+        return;
+      }
+
+      try {
+        const [itemsRes, zonesRes, promosRes, settingsRes] = await Promise.all([
+          supabaseClient.from('menu_items').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+          supabaseClient.from('delivery_zones').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+          supabaseClient.from('promotions').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('store_settings').select('*').eq('id', 1).maybeSingle()
+        ]);
+
+        if (itemsRes.error || zonesRes.error || promosRes.error || settingsRes.error) {
+          throw new Error('Supabase query error');
+        }
+
+        if (settingsRes.data) {
+          appState.settings = { ...appState.settings, ...settingsRes.data };
+        }
+        if (Array.isArray(itemsRes.data) && itemsRes.data.length > 0) {
+          appState.menuItems = itemsRes.data;
+        }
+        if (Array.isArray(zonesRes.data)) {
+          appState.deliveryZones = zonesRes.data;
+        }
+        if (Array.isArray(promosRes.data)) {
+          appState.promotions = promosRes.data;
+        }
+
+        isSupabaseConnected = true;
+        saveLocalState();
+        updateSupabaseBadge();
+        renderAllStorefront();
+        if (!document.getElementById('admin-view').classList.contains('hidden')) {
+          refreshAdminViews();
+        }
+        if (showFeedback) showToast('تمت مزامنة البيانات مع Supabase');
+      } catch (_) {
+        isSupabaseConnected = false;
+        updateSupabaseBadge();
+        renderAllStorefront();
+        if (showFeedback) showToast('تعذر الاتصال بـ Supabase — تم الإبقاء على البيانات المحلية', 'error');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // INITIALIZATION & HELPERS
+    // ---------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      appState.menuItems.forEach(item => {
+        if (item.category === 'pizza' || item.category === 'pies') {
+          itemSizeSelection[item.id] = 'medium';
+        }
+      });
+      renderAllStorefront();
+      updateCartDrawerUI();
+      lucide.createIcons();
+      await syncAllFromSupabase(false);
+    });
+
+    function formatSDG(val) {
+      return `${Number(val || 0).toLocaleString('en-US')} SDG`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const tone = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-charcoal' : 'bg-basil';
+      el.className = `${tone} text-white px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 animate-pop pointer-events-auto max-w-sm`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function openConfirmDialog({ title, message, onConfirm }) {
+      const modal = document.getElementById('dialog-modal');
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      document.getElementById('dialog-confirm').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (onConfirm) onConfirm();
+      };
+      document.getElementById('dialog-cancel').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+    }
+
+    function getFallbackImage(category) {
+      if (category === 'pizza') return 'https://placehold.co/640x400/D9381E/FFFFFF?text=Savory+Pizza';
+      if (category === 'pies') return 'https://placehold.co/640x400/2E7D32/FFFFFF?text=Fresh+Pie';
+      return 'https://placehold.co/640x400/1F1A17/FFFFFF?text=Cold+Drink';
+    }
+
+    // ---------------------------------------------------------
+    // STOREFRONT RENDERING
+    // ---------------------------------------------------------
+    function renderAllStorefront() {
+      renderRestaurantInfo();
+      renderActivePromotions();
+      renderMenuGrid();
+      populateDeliveryZonesSelect();
+      updateCartTotals();
+    }
+
+    function renderRestaurantInfo() {
+      const s = appState.settings;
+      document.getElementById('display-address').textContent = s.address || '-';
+      document.getElementById('display-map-address').textContent = s.address || '-';
+      document.getElementById('display-hours').textContent = s.working_hours || '-';
+      document.getElementById('display-phone').textContent = s.phone_number || '-';
+
+      const phoneClean = (s.phone_number || '').replace(/[^0-9+]/g, '');
+      document.getElementById('contact-phone-link').href = phoneClean ? `tel:${phoneClean}` : '#';
+
+      const waClean = (s.whatsapp_number || '').replace(/[^0-9]/g, '');
+      document.getElementById('contact-whatsapp-link').href = waClean
+        ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً ${s.restaurant_name || 'سافوري بيتزا'}`)}`
+        : '#';
+
+      const lat = s.lat != null ? Number(s.lat) : 15.5685;
+      const lng = s.lng != null ? Number(s.lng) : 32.5768;
+      document.getElementById('display-coords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById('display-map-url').href = `https://maps.google.com/?q=${lat},${lng}`;
+    }
+
+    function renderActivePromotions() {
+      const activePromos = (appState.promotions || []).filter(p => Boolean(p.is_active));
+      const section = document.getElementById('promotions-section');
+      const navLink = document.getElementById('nav-promotions-link');
+      const grid = document.getElementById('promotions-grid');
+
+      if (activePromos.length === 0) {
+        section.classList.add('hidden');
+        navLink.classList.add('hidden');
+        navLink.classList.remove('flex');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      navLink.classList.remove('hidden');
+      navLink.classList.add('flex');
+
+      grid.innerHTML = activePromos.map(promo => `
+        <div class="bg-white rounded-3xl p-5 border-2 border-tomato/25 shadow-2xs flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-tomato-light text-tomato font-bold text-xs mb-2">${promo.badge_text || 'عرض خاص'}</span>
+            <h3 class="font-heading font-extrabold text-lg text-charcoal">${promo.title}</h3>
+            <p class="text-muted text-sm mt-1">${promo.description || ''}</p>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-borderWarm">
+            <span class="font-heading font-black text-lg text-tomato">${formatSDG(promo.promo_price_sdg)}</span>
+            <button type="button" onclick="addPromotionToCart('${promo.id}')" class="px-4 py-2 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-bold text-xs transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>أضف للسلة</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function setMenuCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.menu-cat-tab').forEach(btn => {
+        if (btn.dataset.menuCat === cat) {
+          btn.className = 'menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-tomato text-white shadow-2xs transition';
+        } else {
+          btn.className = 'menu-cat-tab shrink-0 px-4 py-2.5 rounded-xl font-heading font-bold text-sm bg-white text-charcoal border border-borderWarm hover:border-tomato transition';
+        }
+      });
+      renderMenuGrid();
+    }
+
+    function resetMenuSearch() {
+      document.getElementById('menu-search-input').value = '';
+      setMenuCategory('all');
+    }
+
+    function selectItemSize(itemId, size) {
+      itemSizeSelection[itemId] = size;
+      renderMenuGrid();
+    }
+
+    function toggleItemNote(itemId) {
+      itemNoteOpen[itemId] = !itemNoteOpen[itemId];
+      renderMenuGrid();
+      if (itemNoteOpen[itemId]) {
+        setTimeout(() => {
+          const el = document.getElementById(`item-note-${itemId}`);
+          if (el) el.focus();
+        }, 40);
+      }
+    }
+
+    function handleItemNoteInput(itemId, val) {
+      itemNoteText[itemId] = val;
+    }
+
+    function getItemUnitPrice(item, sizeKey) {
+      const pricing = item.pricing || {};
+      if (item.category === 'cold_drinks') {
+        return Number(pricing.regular ?? item.price ?? 0);
+      }
+      return Number(pricing[sizeKey] ?? pricing.medium ?? pricing.small ?? pricing.large ?? 0);
+    }
+
+    function getCartItemQuantity(itemId, sizeKey) {
+      return cartItems
+        .filter(c => c.kind === 'menu' && c.itemId === itemId && c.sizeKey === sizeKey)
+        .reduce((sum, c) => sum + c.qty, 0);
+    }
+
+    function renderMenuGrid() {
+      const grid = document.getElementById('menu-cards-grid');
+      const empty = document.getElementById('menu-empty-state');
+      const term = (document.getElementById('menu-search-input').value || '').trim().toLowerCase();
+
+      const filtered = appState.menuItems.filter(item => {
+        const catOk = activeCategory === 'all' || item.category === activeCategory;
+        const searchOk = !term ||
+          (item.name || '').toLowerCase().includes(term) ||
+          (item.description || '').toLowerCase().includes(term);
+        return catOk && searchOk;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      const sizeLabels = { small: 'صغير', medium: 'وسط', large: 'كبير' };
+
+      grid.innerHTML = filtered.map(item => {
+        const isSized = item.category === 'pizza' || item.category === 'pies';
+        const sizeKey = isSized ? (itemSizeSelection[item.id] || 'medium') : 'regular';
+        const price = getItemUnitPrice(item, sizeKey);
+        const qtyInCart = getCartItemQuantity(item.id, sizeKey);
+        const noteVisible = !!itemNoteOpen[item.id];
+        const noteVal = itemNoteText[item.id] || '';
+        const fallback = getFallbackImage(item.category);
+        const available = item.is_available !== false;
+
+        return `
+          <article class="bg-white rounded-3xl border border-borderWarm overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col justify-between ${!available ? 'opacity-75' : ''}">
+            <div>
+              <div class="relative aspect-[16/10] bg-cream overflow-hidden">
+                <img 
+                  src="${item.image_url || fallback}" 
+                  alt="${item.name}" 
+                  class="w-full h-full object-cover hover:scale-105 transition duration-500"
+                  onerror="this.onerror=null; this.src='${fallback}';"
+                />
+                <div class="absolute top-3 right-3">
+                  ${available
+                    ? `<span class="px-2.5 py-1 rounded-xl bg-white/95 text-basil font-bold text-[11px] shadow-2xs">طازج عند الطلب</span>`
+                    : `<span class="px-2.5 py-1 rounded-xl bg-red-600 text-white font-bold text-[11px] shadow-2xs">غير متوفر حالياً</span>`
+                  }
+                </div>
+              </div>
+
+              <div class="p-4 sm:p-5 pb-2">
+                <h3 class="font-heading font-extrabold text-base sm:text-lg text-charcoal">${item.name}</h3>
+                <p class="text-muted text-xs sm:text-sm mt-1 line-clamp-2 leading-relaxed">${item.description || ''}</p>
+
+                ${isSized ? `
+                  <div class="mt-3.5 grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-xl border border-borderWarm">
+                    ${['small', 'medium', 'large'].map(sz => {
+                      const active = sizeKey === sz;
+                      return `
+                        <button type="button" onclick="selectItemSize('${item.id}', '${sz}')" class="py-1.5 px-2 rounded-lg text-xs font-heading font-bold transition ${active ? 'bg-charcoal text-white shadow-2xs' : 'text-charcoal/75 hover:text-charcoal'}">
+                          ${sizeLabels[sz]}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+
+                ${noteVisible ? `
+                  <div class="mt-3 animate-pop">
+                    <input 
+                      type="text" 
+                      id="item-note-${item.id}" 
+                      value="${noteVal.replace(/"/g, '&quot;')}" 
+                      oninput="handleItemNoteInput('${item.id}', this.value)" 
+                      placeholder="ملاحظة لهذا الصنف (مثال: بدون بصل، زيادة جبن)..." 
+                      class="w-full px-3 py-2 rounded-xl bg-cream border border-tomato/40 text-xs focus:outline-none focus:border-tomato"
+                    />
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 pt-2">
+              <div class="flex items-center justify-between pt-3 border-t border-borderWarm gap-2">
+                <div>
+                  <span class="block text-[10px] font-bold text-muted">السعر</span>
+                  <span class="font-heading font-black text-base sm:text-lg text-tomato">${formatSDG(price)}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="toggleItemNote('${item.id}')" class="p-2.5 rounded-xl border text-xs font-bold transition flex items-center gap-1 ${noteVisible || noteVal ? 'bg-tomato-light border-tomato text-tomato' : 'bg-cream border-borderWarm text-charcoal hover:border-tomato'}" title="ملاحظة">
+                    <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">ملاحظة</span>
+                  </button>
+
+                  ${!available ? `
+                    <button type="button" disabled class="px-3.5 py-2.5 rounded-xl bg-gray-200 text-gray-400 font-bold text-xs cursor-not-allowed">غير متوفر</button>
+                  ` : qtyInCart > 0 ? `
+                    <div class="flex items-center gap-1 bg-cream p-1 rounded-xl border border-tomato/30">
+                      <button type="button" onclick="stepItemQuantity('${item.id}', '${sizeKey}', -1)" class="w-7 h-7 rounded-lg bg-white hover:bg-tomato hover:text-white font-bold text-sm flex items-center justify-center transition">-</button>
+                      <span class="w-6 text-center font-heading font-black text-xs text-charcoal">${qtyInCart}</span>
+                      <button type="button" onclick="stepItemQuantity('${item.id}', '${sizeKey}', 1)" class="w-7 h-7 rounded-lg bg-tomato text-white hover:bg-tomato-dark font-bold text-sm flex items-center justify-center transition">+</button>
+                    </div>
+                  ` : `
+                    <button type="button" onclick="addMenuItemToCart('${item.id}')" class="px-3.5 sm:px-4 py-2.5 rounded-xl bg-tomato hover:bg-tomato-dark text-white font-heading font-bold text-xs sm:text-sm transition flex items-center gap-1 shadow-2xs">
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                      <span>أضف للسلة</span>
+                    </button>
+                  `}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ---------------------------------------------------------
+    // SMART WHATSAPP CART & DELIVERY CALCULATION
+    // ---------------------------------------------------------
+    function addMenuItemToCart(itemId) {
+      const item = appState.menuItems.find(m => m.id === itemId);
+      if (!item || item.is_available === false) return;
+
+      const isSized = item.category === 'pizza' || item.category === 'pies';
+      const sizeKey = isSized ? (itemSizeSelection[item.id] || 'medium') : 'regular';
+      const sizeLabelMap = { small: 'صغير', medium: 'وسط', large: 'كبير', regular: '' };
+      const unitPrice = getItemUnitPrice(item, sizeKey);
+      const note = (itemNoteText[item.id] || '').trim();
+
+      const key = `menu:${item.id}:${sizeKey}:${note}`;
+      const existing = cartItems.find(c => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cartItems.push({
+          key,
+          kind: 'menu',
+          itemId: item.id,
+          name: item.name,
+          sizeKey,
+          sizeLabel: sizeLabelMap[sizeKey],
+          unitPrice,
+          qty: 1,
+          note
+        });
+      }
+
+      if (note) {
+        itemNoteText[item.id] = '';
+        itemNoteOpen[item.id] = false;
+      }
+
+      renderMenuGrid();
+      updateCartDrawerUI();
+      showToast(`تمت إضافة "${item.name}" إلى السلة`);
+    }
+
+    function addPromotionToCart(promoId) {
+      const promo = appState.promotions.find(p => p.id === promoId);
+      if (!promo) return;
+      const key = `promo:${promo.id}`;
+      const existing = cartItems.find(c => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cartItems.push({
+          key,
+          kind: 'promo',
+          itemId: promo.id,
+          name: `عرض: ${promo.title}`,
+          sizeKey: 'regular',
+          sizeLabel: 'عرض',
+          unitPrice: Number(promo.promo_price_sdg || 0),
+          qty: 1,
+          note: ''
+        });
+      }
+      updateCartDrawerUI();
+      showToast(`تمت إضافة "${promo.title}" إلى السلة`);
+    }
+
+    function stepItemQuantity(itemId, sizeKey, delta) {
+      const matches = cartItems.filter(c => c.kind === 'menu' && c.itemId === itemId && c.sizeKey === sizeKey);
+      if (matches.length === 0) return;
+      const target = matches[matches.length - 1];
+      target.qty += delta;
+      if (target.qty <= 0) {
+        cartItems = cartItems.filter(c => c.key !== target.key);
+      }
+      renderMenuGrid();
+      updateCartDrawerUI();
+    }
+
+    function stepCartLineQty(key, delta) {
+      const idx = cartItems.findIndex(c => c.key === key);
+      if (idx === -1) return;
+      cartItems[idx].qty += delta;
+      if (cartItems[idx].qty <= 0) {
+        cartItems.splice(idx, 1);
+      }
+      renderMenuGrid();
+      updateCartDrawerUI();
+    }
+
+    function toggleCartDrawer(open) {
+      const drawer = document.getElementById('cart-drawer');
+      const backdrop = document.getElementById('cart-backdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('-translate-x-full');
+        document.body.style.overflow = 'hidden';
+      } else {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('-translate-x-full');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function setCartOrderType(mode) {
+      cartOrderMode = mode;
+      document.querySelectorAll('.order-mode-btn').forEach(btn => {
+        if (btn.dataset.orderMode === mode) {
+          btn.className = 'order-mode-btn py-2.5 px-2 rounded-xl text-xs font-bold border bg-tomato text-white border-tomato transition flex flex-col items-center gap-1';
+        } else {
+          btn.className = 'order-mode-btn py-2.5 px-2 rounded-xl text-xs font-bold border bg-cream text-charcoal border-borderWarm transition flex flex-col items-center gap-1';
+        }
+      });
+
+      document.getElementById('cart-delivery-panel').classList.toggle('hidden', mode !== 'delivery');
+      document.getElementById('cart-dinein-panel').classList.toggle('hidden', mode !== 'dine_in');
+      updateCartTotals();
+    }
+
+    function populateDeliveryZonesSelect() {
+      const select = document.getElementById('cart-zone-select');
+      const activeZones = (appState.deliveryZones || []).filter(z => z.is_active !== false);
+      select.innerHTML = `<option value="">-- اختر الحي --</option>` + activeZones.map(z =>
+        `<option value="${z.id}">${z.zone_name} (${formatSDG(z.delivery_fee_sdg)})</option>`
+      ).join('');
+      if (selectedZoneId && activeZones.some(z => z.id === selectedZoneId)) {
+        select.value = selectedZoneId;
+      } else {
+        selectedZoneId = '';
+      }
+    }
+
+    function handleCartZoneChange() {
+      selectedZoneId = document.getElementById('cart-zone-select').value;
+      if (selectedZoneId) {
+        gpsCalculation = null;
+        document.getElementById('cart-gps-info').classList.add('hidden');
+        document.getElementById('cart-delivery-badge').textContent = 'حسب الحي';
+      } else {
+        document.getElementById('cart-delivery-badge').textContent = 'اختر الحي أو GPS';
+      }
+      updateCartTotals();
+    }
+
+    function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function detectCustomerGPS() {
+      if (!navigator.geolocation) {
+        showToast('المتصفح لا يدعم GPS — اختر الحي من القائمة', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('cart-gps-btn');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري تحديد الموقع...</span>`;
+      lucide.createIcons();
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          lucide.createIcons();
+
+          const s = appState.settings;
+          const storeLat = Number(s.lat ?? 15.5685);
+          const storeLng = Number(s.lng ?? 32.5768);
+          const userLat = pos.coords.latitude;
+          const userLng = pos.coords.longitude;
+
+          const rawKm = haversineDistanceKm(storeLat, storeLng, userLat, userLng);
+          const distKm = Math.max(0.5, Number((rawKm * 1.2).toFixed(1)));
+          const baseKm = Number(s.base_km_included ?? 2);
+          const baseFee = Number(s.base_delivery_sdg ?? 1500);
+          const perKm = Number(s.per_km_rate_sdg ?? 500);
+
+          let fee = baseFee;
+          if (distKm > baseKm) {
+            fee += Math.ceil(distKm - baseKm) * perKm;
+          }
+
+          gpsCalculation = { lat: userLat, lng: userLng, distanceKm: distKm, fee };
+          selectedZoneId = '';
+          document.getElementById('cart-zone-select').value = '';
+          document.getElementById('cart-gps-info').classList.remove('hidden');
+          document.getElementById('cart-gps-distance').textContent = `${distKm} كم (${formatSDG(fee)})`;
+          document.getElementById('cart-delivery-badge').textContent = `GPS (${distKm} كم)`;
+          updateCartTotals();
+          showToast(`تم تحديد الموقع (${distKm} كم)`);
+        },
+        () => {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          lucide.createIcons();
+          showToast('تعذر الوصول إلى GPS — يمكنك اختيار الحي من القائمة', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function clearCustomerGPS() {
+      gpsCalculation = null;
+      document.getElementById('cart-gps-info').classList.add('hidden');
+      document.getElementById('cart-delivery-badge').textContent = 'اختر الحي أو GPS';
+      updateCartTotals();
+    }
+
+    function computeDeliveryFee() {
