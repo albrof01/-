@@ -50,3 +50,830 @@
       font-weight: 800;
       transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
     }
+    .btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 8px 14px; font-size: 12px; border-radius: 12px; }
+    .btn-md { padding: 11px 18px; font-size: 14px; }
+    .btn-lg { padding: 14px 24px; font-size: 15px; border-radius: 16px; }
+
+    .btn-tomato { background: var(--tomato); color: #fff; box-shadow: 0 6px 18px rgba(217, 56, 30, 0.22); }
+    .btn-tomato:hover { background: var(--tomato-dark); }
+    .btn-basil { background: var(--basil); color: #fff; }
+    .btn-basil:hover { background: #236326; }
+    .btn-charcoal { background: var(--charcoal); color: #fff; }
+    .btn-charcoal:hover { background: #332b26; }
+    .btn-soft { background: #fff; color: var(--charcoal); border: 1px solid var(--border); }
+    .btn-soft:hover { background: var(--cream); }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-basil { background: var(--basil-light); color: var(--basil); }
+    .pill-tomato { background: #FEECE8; color: var(--tomato); }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--tomato);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(217, 56, 30, 0.25);
+    }
+    .brand-title { font-weight: 900; font-size: 18px; line-height: 1.1; display: block; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    .nav-links { display: none; align-items: center; gap: 22px; font-size: 14px; font-weight: 700; }
+    .nav-links a:hover { color: var(--tomato); }
+    @media (min-width: 768px) { .nav-links { display: flex; } }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .badge-count {
+      background: #fff;
+      color: var(--tomato);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 36px 0 48px;
+      background: radial-gradient(circle at 85% 15%, rgba(217, 56, 30, 0.08), transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(46, 125, 50, 0.08), transparent 45%);
+    }
+    @media (min-width: 768px) { .hero { padding: 56px 0 68px; } }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+    @media (min-width: 1024px) { .hero-grid { grid-template-columns: 1.15fr 0.85fr; gap: 40px; } }
+
+    .hero h1 { font-size: 34px; font-weight: 900; line-height: 1.25; margin: 14px 0; }
+    @media (min-width: 640px) { .hero h1 { font-size: 46px; } }
+    .hero h1 span { color: var(--tomato); }
+    .hero p { color: var(--muted); font-size: 16px; line-height: 1.75; margin: 0 0 20px; max-width: 580px; }
+
+    .features-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .feature-chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .hero-img-box {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(31, 26, 23, 0.12);
+      background: #fff;
+    }
+    .hero-img-box img { width: 100%; height: 340px; object-fit: cover; display: block; }
+    @media (min-width: 640px) { .hero-img-box img { height: 410px; } }
+    .hero-img-caption {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(31, 26, 23, 0.78), rgba(31, 26, 23, 0.1) 50%, transparent);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+      color: #fff;
+    }
+
+    /* Sections */
+    .section { padding: 48px 0; }
+    @media (min-width: 768px) { .section { padding: 64px 0; } }
+    .section-white { background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .section-promo { padding: 28px 0; background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+    .section-head { text-align: center; max-width: 640px; margin: 0 auto 28px; }
+    .section-head h2 { font-size: 28px; font-weight: 900; margin: 8px 0 6px; }
+    @media (min-width: 640px) { .section-head h2 { font-size: 34px; } }
+    .section-head p { color: var(--muted); font-size: 14px; margin: 0; }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    @media (min-width: 768px) { .filter-bar { flex-direction: row; align-items: center; } }
+
+    .cat-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .cat-tab {
+      white-space: nowrap;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--charcoal);
+    }
+    .cat-tab.active { background: var(--tomato); color: #fff; border-color: var(--tomato); }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+    }
+    @media (min-width: 768px) { .search-input { width: 260px; } }
+
+    /* Cards Grid */
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(31, 26, 23, 0.07); }
+    .card-thumb { position: relative; height: 185px; background: var(--cream); }
+    .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-avail {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--basil);
+    }
+    .card-avail.out { background: #fee2e2; color: #b91c1c; }
+
+    .card-body { padding: 16px; }
+    .card-title { font-size: 17px; font-weight: 800; margin: 0; }
+    .card-desc { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 6px 0 0; }
+
+    .size-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--cream);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-top: 12px;
+    }
+    .size-btn {
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--charcoal);
+    }
+    .size-btn.active { background: var(--charcoal); color: #fff; }
+
+    .note-box { margin-top: 10px; }
+    .note-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      font-size: 12px;
+    }
+
+    .card-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 248, 240, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .price-label { font-size: 11px; color: var(--muted); display: block; }
+    .price-val { font-size: 16px; font-weight: 900; color: var(--tomato); }
+
+    .qty-stepper { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--charcoal);
+    }
+    .qty-btn.plus { background: var(--tomato); color: #fff; border-color: var(--tomato); }
+    .qty-num { min-width: 20px; text-align: center; font-weight: 800; font-size: 13px; }
+
+    /* Location & Info Card */
+    .info-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 1024px) { .info-card { grid-template-columns: 7fr 5fr; } }
+    .info-main { padding: 24px; }
+    @media (min-width: 640px) { .info-main { padding: 36px; } }
+    .info-side {
+      background: var(--cream);
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (min-width: 1024px) {
+      .info-side { border-top: none; border-right: 1px solid var(--border); padding: 32px; }
+    }
+    .info-boxes { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 20px 0; }
+    @media (min-width: 640px) { .info-boxes { grid-template-columns: 1fr 1fr; } }
+    .info-box {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    /* Admin Panel */
+    .admin-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .admin-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 4px; }
+    .admin-tab {
+      white-space: nowrap;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--charcoal);
+    }
+    .admin-tab.active { background: var(--charcoal); color: #fff; border-color: var(--charcoal); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 640px) { .form-grid-2 { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 768px) { .form-grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--charcoal); }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      font-size: 13px;
+    }
+
+    /* Footer & Mobile Sticky Bar */
+    footer {
+      background: var(--charcoal);
+      color: rgba(255, 255, 255, 0.82);
+      padding: 28px 0 88px;
+      margin-top: auto;
+    }
+    @media (min-width: 640px) { footer { padding: 28px 0; } }
+    .footer-inner { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+    @media (min-width: 640px) {
+      .footer-inner { flex-direction: row; justify-content: space-between; text-align: right; }
+    }
+
+    .mobile-cart-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 35;
+    }
+    @media (min-width: 640px) { .mobile-cart-bar { display: none !important; } }
+    .mobile-cart-btn {
+      width: 100%;
+      background: var(--charcoal);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+    }
+
+    /* Cart Drawer & Modals */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+    }
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.28s ease;
+      box-shadow: 8px 0 30px rgba(0,0,0,0.18);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+
+    .modal-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .toast-box {
+      position: fixed;
+      top: 78px;
+      left: 16px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast-msg {
+      padding: 11px 16px;
+      border-radius: 14px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="toast-box"></div>
+
+  <!-- Confirm Modal -->
+  <div id="dialog-modal" class="modal-wrap hidden">
+    <div class="modal-card">
+      <h3 id="dialog-title" class="font-heading" style="font-size:18px;font-weight:800;">تأكيد الإجراء</h3>
+      <p id="dialog-message" style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+        <button type="button" id="dialog-cancel" class="btn btn-sm btn-soft">إلغاء</button>
+        <button type="button" id="dialog-confirm" class="btn btn-sm btn-tomato">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="container nav-inner">
+      <a href="#home" onclick="switchView('store')" class="brand">
+        <div class="brand-icon">🍕</div>
+        <div>
+          <span id="nav-brand-name" class="brand-title font-heading">سافوري بيتزا</span>
+          <span class="brand-sub">Savory Pizza</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#home" onclick="switchView('store')">الرئيسية</a>
+        <a href="#menu-section" onclick="switchView('store')">المنيو</a>
+        <a id="nav-promotions-link" href="#promotions-section" onclick="switchView('store')" class="hidden" style="color:var(--tomato);">العروض</a>
+        <a href="#why-us-section" onclick="switchView('store')">لماذا سافوري؟</a>
+        <a href="#location-section" onclick="switchView('store')">الصالة والموقع</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" onclick="openAdminPanel()" class="btn btn-sm btn-soft">
+          <span>🛡️ الأدمن</span>
+        </button>
+        <button type="button" onclick="toggleCartDrawer(true)" class="btn btn-sm btn-tomato">
+          <span>🛍️ السلة</span>
+          <span id="header-cart-badge" class="badge-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Storefront View -->
+  <main id="storefront-view">
+    <section id="home" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill-tag pill-basil">🔥 مكونات طازجة يومياً • تحضير فوري عند الطلب</span>
+          <h1 class="font-heading">بيتزا وفطائر <span>طازجة</span> تُحضّر لحظة طلبك</h1>
+          <p>
+            نقدم في <strong id="hero-brand-name">سافوري بيتزا</strong> بيتزا شهية، فطائر مخبوزة فوراً، ومشروبات باردة منعشة — استمتع بأجواء الصالة المريحة أو اطلب للتوصيل والاستلام السريع.
+          </p>
+
+          <div class="features-row">
+            <span class="feature-chip">✨ مكونات طازجة عند الطلب</span>
+            <span class="feature-chip">⚡ تجهيز سريع</span>
+            <span class="feature-chip">🛋️ صالة وتوصيل / استلام</span>
+          </div>
+
+          <div class="hero-cta">
+            <a href="#menu-section" class="btn btn-lg btn-tomato">تصفح المنيو واطلب الآن ↓</a>
+            <a href="#location-section" class="btn btn-lg btn-soft">📍 الموقع وساعات العمل</a>
+          </div>
+        </div>
+
+        <div class="hero-img-box">
+          <img 
+            src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80" 
+            alt="سافوري بيتزا طازجة" 
+            onerror="this.onerror=null;this.src='https://placehold.co/800x600/D9381E/FFFFFF?text=Savory+Pizza';"
+          />
+          <div class="hero-img-caption">
+            <span class="pill-tag pill-basil" style="align-self:flex-start;">تحضير فوري وسريع</span>
+            <p class="font-heading" style="font-size:18px;font-weight:800;margin-top:8px;">بيتزا • فطائر • مشروبات باردة</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="promotions-section" class="section-promo hidden">
+      <div class="container">
+        <div class="section-head" style="text-align:right;margin:0 0 20px;">
+          <span class="pill-tag pill-tomato">عروض متاحة حالياً</span>
+          <h2 class="font-heading">عروض سافوري بيتزا</h2>
+        </div>
+        <div id="promotions-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <section id="menu-section" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="pill-tag pill-basil">قائمة الطعام</span>
+          <h2 class="font-heading">اختر ما تشتهي الآن</h2>
+          <p>اختر الحجم للبيتزا والفطائر، أضف ملاحظاتك لكل صنف، وأكمل طلبك عبر واتساب</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="cat-tabs">
+            <button type="button" onclick="setMenuCategory('all')" data-menu-cat="all" class="cat-tab active">الكل</button>
+            <button type="button" onclick="setMenuCategory('pizza')" data-menu-cat="pizza" class="cat-tab">🍕 البيتزا</button>
+            <button type="button" onclick="setMenuCategory('pies')" data-menu-cat="pies" class="cat-tab">🥧 الفطائر</button>
+            <button type="button" onclick="setMenuCategory('cold_drinks')" data-menu-cat="cold_drinks" class="cat-tab">🥤 المشروبات الباردة</button>
+          </div>
+          <input type="text" id="menu-search-input" oninput="renderMenuGrid()" placeholder="ابحث في المنيو..." class="search-input" />
+        </div>
+
+        <div id="menu-cards-grid" class="grid-3"></div>
+
+        <div id="menu-empty-state" class="hidden" style="text-align:center;padding:48px 16px;background:#fff;border:1px solid var(--border);border-radius:22px;">
+          <h3 class="font-heading" style="font-size:18px;font-weight:800;">لا توجد أصناف مطابقة</h3>
+          <p style="color:var(--muted);font-size:13px;margin-top:6px;">جرّب كلمة بحث أخرى أو اختر قسماً آخر</p>
+          <button type="button" onclick="resetMenuSearch()" class="btn btn-sm btn-tomato" style="margin-top:14px;">إظهار جميع الأصناف</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="why-us-section" class="section section-white">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="font-heading">لماذا سافوري بيتزا؟</h2>
+          <p>نهتم بأدق التفاصيل من اختيار المكونات حتى وصول طلبك</p>
+        </div>
+        <div class="grid-3">
+          <div class="info-box">
+            <h3 class="font-heading" style="font-size:17px;font-weight:800;">🌱 مكونات طازجة يومياً</h3>
+            <p style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.65;">عجينة تحضر يومياً، خضروات طازجة، وجبن مختارة بعناية لمذاق متوازن وثابت.</p>
+          </div>
+          <div class="info-box">
+            <h3 class="font-heading" style="font-size:17px;font-weight:800;">🔥 تحضير فوري عند الطلب</h3>
+            <p style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.65;">نبدأ بتحضير وخبز البيتزا والفطائر فوراً لحظة تأكيد طلبك لتصلك ساخنة وشهية.</p>
+          </div>
+          <div class="info-box">
+            <h3 class="font-heading" style="font-size:17px;font-weight:800;">⚡ سرعة وسهولة في الطلب</h3>
+            <p style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.65;">تجهيز سريع في الصالة أو للاستلام والتوصيل مع إرسال الطلب بوضوح عبر واتساب.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="location-section" class="section">
+      <div class="container">
+        <div class="info-card">
+          <div class="info-main">
+            <span class="pill-tag pill-basil">الصالة، الموقع، وساعات العمل</span>
+            <h2 class="font-heading" style="font-size:26px;font-weight:900;margin-top:10px;">أجواء مريحة وتواصل مباشر</h2>
+            <p style="color:var(--muted);font-size:14px;margin-top:8px;line-height:1.7;">
+              نرحب بكم في صالة <strong>سافوري بيتزا</strong> المريحة، كما نوفر خدمة الاستلام السريع والتوصيل إلى مختلف الأحياء مع حساب المسافة بوضوح.
+            </p>
+
+            <div class="info-boxes">
+              <div class="info-box">
+                <strong style="font-size:13px;display:block;">📍 عنوان المطعم</strong>
+                <span id="display-address" style="color:var(--muted);font-size:13px;display:block;margin-top:4px;">-</span>
+              </div>
+              <div class="info-box">
+                <strong style="font-size:13px;display:block;">🕒 ساعات العمل</strong>
+                <span id="display-hours" style="color:var(--muted);font-size:13px;display:block;margin-top:4px;">-</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <a id="contact-whatsapp-link" href="#" target="_blank" rel="noopener" class="btn btn-md btn-basil">💬 واتساب المطعم</a>
+              <a id="contact-phone-link" href="#" class="btn btn-md btn-soft">📞 <span id="display-phone" dir="ltr">-</span></a>
+            </div>
+          </div>
+
+          <div class="info-side">
+            <div style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:22px;text-align:center;width:100%;">
+              <h3 class="font-heading" style="font-size:17px;font-weight:800;">موقع سافوري بيتزا على الخريطة</h3>
+              <p id="display-map-address" style="color:var(--muted);font-size:12px;margin-top:6px;">-</p>
+              <p id="display-coords" style="color:var(--muted);font-size:11px;font-family:monospace;margin-top:6px;" dir="ltr">-</p>
+              <a id="display-map-url" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-charcoal" style="margin-top:14px;">فتح الخريطة (Google Maps) ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin View -->
+  <section id="admin-view" class="section hidden">
+    <div class="container">
+      <div class="admin-box" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="pill-tag pill-tomato">لوحة الإدارة</span>
+            <span id="supabase-status-pill" class="pill-tag pill-basil" style="background:var(--cream);color:var(--muted);border:1px solid var(--border);">وضع محلي / افتراضي</span>
+          </div>
+          <h1 class="font-heading" style="font-size:22px;font-weight:900;margin-top:8px;">إدارة مطعم سافوري بيتزا</h1>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="reports.html" class="btn btn-sm btn-tomato">📊 صفحة المراقبة والتقارير</a>
+          <button type="button" onclick="syncAllFromSupabase(true)" class="btn btn-sm btn-soft">🔄 مزامنة</button>
+          <button type="button" onclick="switchView('store')" class="btn btn-sm btn-basil">👁️ عرض الموقع</button>
+          <button type="button" onclick="logoutAdmin()" class="btn btn-sm btn-charcoal">🚪 خروج</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs">
+        <button type="button" onclick="switchAdminTab('menu')" data-admin-tab="menu" class="admin-tab active">🍕 الأصناف والأسعار</button>
+        <button type="button" onclick="switchAdminTab('zones')" data-admin-tab="zones" class="admin-tab">🛵 أحياء التوصيل</button>
+        <button type="button" onclick="switchAdminTab('promotions')" data-admin-tab="promotions" class="admin-tab">🏷️ العروض</button>
+        <button type="button" onclick="switchAdminTab('settings')" data-admin-tab="settings" class="admin-tab">⚙️ الموقع، GPS، الأمان، وSupabase</button>
+      </div>
+
+      <!-- Menu Admin -->
+      <div id="admin-panel-menu">
+        <div class="admin-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h2 id="admin-item-form-title" class="font-heading" style="font-size:18px;font-weight:800;">إضافة صنف جديد</h2>
+            <button type="button" id="admin-cancel-item-edit" onclick="resetAdminItemForm()" class="hidden btn btn-sm btn-soft" style="color:var(--tomato);">إلغاء التعديل</button>
+          </div>
+          <form onsubmit="handleSaveMenuItem(event)" class="form-grid form-grid-3">
+            <input type="hidden" id="admin-item-id" />
+            <div class="field">
+              <label>اسم الصنف *</label>
+              <input type="text" id="admin-item-name" required placeholder="مثال: بيتزا مارجريتا" />
+            </div>
+            <div class="field">
+              <label>القسم *</label>
+              <select id="admin-item-category" onchange="toggleAdminItemPricingFields()">
+                <option value="pizza">🍕 البيتزا</option>
+                <option value="pies">🥧 الفطائر</option>
+                <option value="cold_drinks">🥤 المشروبات الباردة</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>رابط الصورة (اختياري)</label>
+              <input type="url" id="admin-item-image" placeholder="https://..." dir="ltr" />
+            </div>
+            <div class="field" style="grid-column:span 2;">
+              <label>وصف المكونات الطازجة</label>
+              <input type="text" id="admin-item-desc" placeholder="عجينة طازجة، صلصة خاصة..." />
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--cream);padding:10px 14px;border-radius:12px;border:1px solid var(--border);width:100%;margin:0;">
+                <input type="checkbox" id="admin-item-available" checked />
+                <span>متوفر حالياً</span>
+              </label>
+            </div>
+
+            <div id="admin-sizes-pricing-box" style="grid-column:1 / -1;background:var(--cream);border:1px solid var(--border);border-radius:14px;padding:14px;" class="form-grid form-grid-3">
+              <div class="field">
+                <label>سعر الصغير (SDG) *</label>
+                <input type="number" id="admin-price-small" min="0" step="50" placeholder="8500" />
+              </div>
+              <div class="field">
+                <label>سعر الوسط (SDG) *</label>
+                <input type="number" id="admin-price-medium" min="0" step="50" placeholder="12000" />
+              </div>
+              <div class="field">
+                <label>سعر الكبير (SDG) *</label>
+                <input type="number" id="admin-price-large" min="0" step="50" placeholder="15500" />
+              </div>
+            </div>
+
+            <div id="admin-drink-pricing-box" class="hidden" style="grid-column:1 / -1;background:var(--cream);border:1px solid var(--border);border-radius:14px;padding:14px;">
+              <div class="field" style="max-width:260px;">
+                <label>سعر المشروب (SDG) *</label>
+                <input type="number" id="admin-price-regular" min="0" step="50" placeholder="3000" />
+              </div>
+            </div>
+
+            <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-md btn-tomato">💾 حفظ الصنف</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-box">
+          <h3 class="font-heading" style="font-size:18px;font-weight:800;margin-bottom:12px;">قائمة الأصناف (<span id="admin-items-total-count">0</span>)</h3>
+          <div id="admin-items-list"></div>
+        </div>
+      </div>
+
+      <!-- Zones Admin -->
+      <div id="admin-panel-zones" class="hidden">
+        <div class="admin-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h2 id="admin-zone-form-title" class="font-heading" style="font-size:18px;font-weight:800;">إضافة حي توصيل</h2>
+            <button type="button" id="admin-cancel-zone-edit" onclick="resetAdminZoneForm()" class="hidden btn btn-sm btn-soft" style="color:var(--tomato);">إلغاء التعديل</button>
+          </div>
+          <form onsubmit="handleSaveDeliveryZone(event)" class="form-grid form-grid-3">
+            <input type="hidden" id="admin-zone-id" />
+            <div class="field">
+              <label>اسم الحي / المنطقة *</label>
+              <input type="text" id="admin-zone-name" required placeholder="مثال: الرياض / المنشية" />
+            </div>
+            <div class="field">
+              <label>المسافة التقريبية (كم)</label>
+              <input type="number" step="0.1" min="0" id="admin-zone-km" placeholder="3.5" />
+            </div>
+            <div class="field">
+              <label>رسوم التوصيل (SDG) *</label>
+              <input type="number" min="0" step="50" id="admin-zone-fee" required placeholder="2500" />
+            </div>
+            <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-md btn-basil">حفظ الحي</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-box">
+          <h3 class="font-heading" style="font-size:18px;font-weight:800;margin-bottom:12px;">أحياء التوصيل المسجلة</h3>
+          <div id="admin-zones-list" class="grid-3"></div>
+        </div>
+      </div>
+
+      <!-- Promotions Admin -->
+      <div id="admin-panel-promotions" class="hidden">
+        <div class="admin-box">
+          <h2 class="font-heading" style="font-size:18px;font-weight:800;margin-bottom:6px;">إضافة عرض جديد</h2>
+          <p style="color:var(--muted);font-size:12px;margin-bottom:14px;">يظهر قسم العروض في واجهة الزبائن فقط عندما يكون هناك عرض واحد نشط على الأقل.</p>
+          <form onsubmit="handleAddPromotion(event)" class="form-grid form-grid-3">
+            <div class="field">
+              <label>عنوان العرض *</label>
+              <input type="text" id="admin-promo-title" required placeholder="مثال: عرض بيتزا وسط + مشروب" />
+            </div>
+            <div class="field">
+              <label>تفاصيل العرض *</label>
+              <input type="text" id="admin-promo-desc" required placeholder="وصف مختصر للعرض" />
+            </div>
+            <div class="field">
+              <label>سعر العرض (SDG) *</label>
+              <input type="number" min="0" step="50" id="admin-promo-price" required placeholder="14000" />
+            </div>
+            <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-md btn-tomato">إضافة العرض</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-box">
+          <h3 class="font-heading" style="font-size:18px;font-weight:800;margin-bottom:12px;">قائمة العروض</h3>
+          <div id="admin-promotions-list"></div>
+        </div>
+      </div>
+
+      <!-- Settings Admin -->
+      <div id="admin-panel-settings" class="hidden">
+        <div class="admin-box">
+          <h2 class="font-heading" style="font-size:18px;font-weight:800;">إعدادات الاتصال بقاعدة البيانات (Supabase)</h2>
+          <p style="color:var(--muted);font-size:12px;margin:4px 0 14px;">رابط المشروع ومفتاح النشر العام مضمّنان تلقائياً لجميع الزوار.</p>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label>Supabase Project URL</label>
+              <input type="url" id="admin-sb-url" dir="ltr" />
+            </div>
+            <div class="field">
+              <label>Supabase Anon / Publishable Key</label>
+              <input type="text" id="admin-sb-key" dir="ltr" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+            <button type="button" onclick="saveSupabaseConfigAndSync()" class="btn btn-sm btn-basil">🔗 حفظ الربط ومزامنة Supabase</button>
+            <button type="button" onclick="clearSupabaseConfig()" class="btn btn-sm btn-soft">العمل محلياً فقط</button>
+          </div>
+        </div>
+
+        <form onsubmit="handleSaveStoreSettings(event)" class="admin-box">
+          <h2 class="font-heading" style="font-size:18px;font-weight:800;margin-bottom:12px;">إحداثيات موقع المطعم وتسعير المسافة (GPS)</h2>
+
+          <div class="form-grid form-grid-2" style="margin-bottom:14px;">
+            <div class="info-box" style="background:var(--basil-light);">
+              <strong style="font-size:12px;display:block;">التقاط موقع المطعم الحالي</strong>
+              <button type="button" id="btn-capture-store-gps" onclick="captureStoreGPS()" class="btn btn-sm btn-basil" style="margin-top:8px;">📍 التقاط GPS الآن</button>
+            </div>
+            <div class="info-box">
+              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">استخراج الإحداثيات من رابط Google Maps أو نص (Lat, Lng)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="admin-maps-url-input" placeholder="15.5685, 32.5768" dir="ltr" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--border);font-size:12px;" />
+                <button type="button" onclick="extractCoordinatesFromMapsInput()" class="btn btn-sm btn-charcoal">استخراج</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3" style="margin-bottom:18px;">
+            <div class="field">
+              <label>خط العرض (Lat) *</label>
+              <input type="number" step="any" id="set-lat" required dir="ltr" />
+            </div>
+            <div class="field">
+              <label>خط الطول (Lng) *</label>
+              <input type="number" step="any" id="set-lng" required dir="ltr" />
+            </div>
+            <div class="field">
+              <label>المسافة الأساسية (كم) *</label>
+              <input type="number" step="0.5" min="0" id="set-base-km" required />
+            </div>
+            <div class="field">
+              <label>رسوم المسافة الأساسية (SDG) *</label>
+              <input type="number" step="50" min="0" id="set-base-fee" required />
+            </div>
+            <div class="field">
+              <label>سعر كل كم إضافي (SDG) *</label>
+              <input type="number" step="50" min="0" id="set-per-km-fee" required />
+            </div>
+          </div>
+
+          <h3 class="font-heading" style="font-size:16px;font-weight:800;margin-bottom:10px;">معلومات المطعم وساعات العمل</h3>
+          <div class="form-grid form-grid-2" style
