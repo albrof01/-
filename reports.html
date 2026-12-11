@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مركز المراقبة والتقارير | إدارة الطلبات والتوصيل</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #F6F4F0;
+      --card: #FFFFFF;
+      --border: #E5DEC9;
+      --primary: #D9381E;
+      --green: #2E7D32;
+      --amber: #D97706;
+      --blue: #0284C7;
+      --dark: #1F1A17;
+      --muted: #645B54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Tajawal', sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .font-heading { font-family: 'Cairo', sans-serif; margin: 0; }
+    .hidden { display: none !important; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+    /* Login Gate */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .login-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--dark);
+      color: #fff;
+      padding: 14px 0;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-dark { background: #332B26; color: #fff; }
+    .btn-light { background: #fff; color: var(--dark); border: 1px solid var(--border); }
+
+    input, select {
+      font-family: inherit;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 24px; font-weight: 900; margin-top: 6px; font-family: 'Cairo', sans-serif; }
+
+    /* Filters */
+    .filters-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .filters-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Orders List */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 768px) {
+      .orders-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .order-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-block;
+    }
+    .st-new { background: #FEF3C7; color: #B45309; }
+    .st-preparing { background: #E0F2FE; color: #0369A1; }
+    .st-out_for_delivery { background: #F3E8FF; color: #7E22CE; }
+    .st-completed { background: #DCFCE7; color: #15803D; }
+    .st-cancelled { background: #FEE2E2; color: #B91C1C; }
+
+    .items-box {
+      background: #FAF8F5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .order-card { break-inside: avoid; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Gate -->
+  <div id="login-gate" class="login-screen">
+    <div class="login-box">
+      <h2 class="font-heading" style="font-size:21px;font-weight:900;">📊 غرفة المراقبة والتقارير</h2>
+      <p style="font-size:13px;color:var(--muted);margin:6px 0 18px;">خاص بالإدارة لمتابعة الطلبات والمبيعات وحركة التوصيل</p>
+      <form onsubmit="handleReportLogin(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">اسم المستخدم</label>
+          <input type="text" id="rep-user" required placeholder="admin" dir="ltr" style="width:100%;" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">كلمة المرور</label>
+          <input type="password" id="rep-pass" required placeholder="1234" dir="ltr" style="width:100%;" />
+        </div>
+        <p id="rep-err" class="hidden" style="color:#b91c1c;background:#fee2e2;padding:8px;border-radius:10px;font-size:12px;font-weight:700;text-align:center;">بيانات الدخول غير صحيحة</p>
+        <button type="submit" class="btn btn-primary" style="justify-content:center;padding:12px;">دخول لوحة المراقبة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard-app" class="hidden">
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div>
+          <h1 class="font-heading" style="font-size:18px;font-weight:900;">📊 مركز المراقبة والتقارير</h1>
+          <span id="live-status" style="font-size:11px;color:#86efac;">● متصل بقاعدة البيانات (تحديث تلقائي)</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="fetchOrders()" class="btn btn-dark">🔄 تحديث الآن</button>
+          <button type="button" onclick="exportCSV()" class="btn btn-green">📥 تصدير Excel/CSV</button>
+          <button type="button" onclick="window.print()" class="btn btn-light">🖨️ طباعة</button>
+          <button type="button" onclick="logoutReports()" class="btn btn-primary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">عدد الطلبات (حسب الفلتر)</div>
+          <div id="kpi-count" class="kpi-val">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">إجمالي المبيعات (بدون الملغى)</div>
+          <div id="kpi-sales" class="kpi-val" style="color:var(--green);">0 SDG</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">إجمالي رسوم التوصيل</div>
+          <div id="kpi-delivery" class="kpi-val" style="color:var(--blue);">0 SDG</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">طلبات قيد الانتظار / التحضير</div>
+          <div id="kpi-active" class="kpi-val" style="color:var(--primary);">0</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-card no-print">
+        <div class="filters-group">
+          <select id="filter-store" onchange="renderOrders()">
+            <option value="all">🏪 كل المطاعم / المتاجر</option>
+          </select>
+
+          <select id="filter-period" onchange="renderOrders()">
+            <option value="today">📅 طلبات اليوم</option>
+            <option value="month">🗓️ هذا الشهر</option>
+            <option value="all">♾️ كل الأوقات</option>
+          </select>
+
+          <select id="filter-status" onchange="renderOrders()">
+            <option value="all">📌 كل الحالات</option>
+            <option value="new">🟡 جديد</option>
+            <option value="preparing">🔵 قيد التحضير</option>
+            <option value="out_for_delivery">🟣 خرج للتوصيل</option>
+            <option value="completed">🟢 مكتمل</option>
+            <option value="cancelled">🔴 ملغى</option>
+          </select>
+
+          <select id="filter-type" onchange="renderOrders()">
+            <option value="all">🛵 كل الأنواع</option>
+            <option value="delivery">توصيل</option>
+            <option value="pickup">استلام من المحل</option>
+            <option value="dine_in">داخل الصالة</option>
+          </select>
+        </div>
+
+        <input type="text" id="filter-search" oninput="renderOrders()" placeholder="بحث برقم الطلب أو اسم الزبون أو الكابتن..." style="min-width:250px;" />
+      </div>
+
+      <!-- Orders List -->
+      <div id="orders-container" class="orders-grid"></div>
+      <div id="empty-orders" class="hidden" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:40px;text-align:center;color:var(--muted);">
+        لا توجد طلبات مطابقة للفلتر المحدد حالياً.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://avlmdkjwidjfwnwubygd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_F25SdZ5uPxywo79ijaBqxw_9d48KsrL';
+    const SESSION_KEY = 'savory_reports_logged_in';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let allOrders = [];
+    let authCreds = { user: 'admin', pass: '1234' };
+    let pollTimer = null;
+
+    const STATUS_LABELS = {
+      new: '🟡 جديد',
+      preparing: '🔵 قيد التحضير',
+      out_for_delivery: '🟣 خرج للتوصيل',
+      completed: '🟢 مكتمل',
+      cancelled: '🔴 ملغى'
+    };
+
+    const TYPE_LABELS = {
+      delivery: '🛵 توصيل',
+      pickup: '🛍️ استلام',
+      dine_in: '🍽️ صالة'
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const { data } = await sb.from('store_settings').select('admin_username, admin_password').eq('id', 1).maybeSingle();
+        if (data && data.admin_username && data.admin_password) {
+          authCreds = { user: data.admin_username, pass: data.admin_password };
+        }
+      } catch (_) {}
+
+      if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+        openDashboard();
+      }
+    });
+
+    function handleReportLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('rep-user').value.trim();
+      const p = document.getElementById('rep-pass').value.trim();
+      if (u === authCreds.user && p === authCreds.pass) {
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        openDashboard();
+      } else {
+        document.getElementById('rep-err').classList.remove('hidden');
+      }
+    }
+
+    function logoutReports() {
+      sessionStorage.removeItem(SESSION_KEY);
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById('dashboard-app').classList.add('hidden');
+      document.getElementById('login-gate').classList.remove('hidden');
+    }
+
+    async function openDashboard() {
+      document.getElementById('login-gate').classList.add('hidden');
+      document.getElementById('dashboard-app').classList.remove('hidden');
+      await fetchOrders();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(fetchOrders, 20000);
+    }
+
+    async function fetchOrders() {
+      const statusEl = document.getElementById('live-status');
+      try {
+        const { data, error } = await sb
+          .from('orders')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(500);
+
+        if (error) throw error;
+        allOrders = Array.isArray(data) ? data : [];
+        populateStoreFilter();
+        renderOrders();
+        statusEl.textContent = '● متصل بقاعدة البيانات • آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
+        statusEl.style.color = '#86efac';
+      } catch (_) {
+        statusEl.textContent = '● تعذر التحديث — تأكد من إنشاء جدول orders في Supabase';
+        statusEl.style.color = '#fca5a5';
+      }
+    }
+
+    function populateStoreFilter() {
+      const select = document.getElementById('filter-store');
+      const current = select.value;
+      const storesMap = new Map();
+      allOrders.forEach(o => {
+        if (o.store_slug) storesMap.set(o.store_slug, o.store_name || o.store_slug);
+      });
+      select.innerHTML = `<option value="all">🏪 كل المطاعم / المتاجر (${storesMap.size || 1})</option>` +
+        Array.from(storesMap.entries()).map(([slug, name]) => `<option value="${slug}">${name}</option>`).join('');
+      if (Array.from(storesMap.keys()).includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function getFilteredOrders() {
+      const storeVal = document.getElementById('filter-store').value;
+      const periodVal = document.getElementById('filter-period').value;
+      const statusVal = document.getElementById('filter-status').value;
+      const typeVal = document.getElementById('filter-type').value;
+      const term = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      const now = new Date();
+      const todayStr = now.toISOString().slice(0, 10);
+      const monthStr = now.toISOString().slice(0, 7);
+
+      return allOrders.filter(o => {
+        if (storeVal !== 'all' && o.store_slug !== storeVal) return false;
+        if (statusVal !== 'all' && o.status !== statusVal) return false;
+        if (typeVal !== 'all' && o.order_type !== typeVal) return false;
+
+        const createdDate = (o.created_at || '').slice(0, 10);
+        if (periodVal === 'today' && createdDate !== todayStr) return false;
+        if (periodVal === 'month' && !createdDate.startsWith(monthStr)) return false;
+
+        if (term) {
+          const hay = `${o.order_number} ${o.customer_name} ${o.customer_phone || ''} ${o.driver_name || ''} ${o.zone_or_table || ''}`.toLowerCase();
+          if (!hay.includes(term)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderOrders() {
+      const list = getFilteredOrders();
+      const container = document.getElementById('orders-container');
+      const empty = document.getElementById('empty-orders');
+
+      const validOrders = list.filter(o => o.status !== 'cancelled');
+      const totalSales = validOrders.reduce((s, o) => s + Number(o.total_sdg || 0), 0);
+      const totalDelivery = validOrders.reduce((s, o) => s + Number(o.delivery_fee_sdg || 0), 0);
+      const activeCount = list.filter(o => ['new', 'preparing', 'out_for_delivery'].includes(o.status)).length;
+
+      document.getElementById('kpi-count').textContent = list.length;
+      document.getElementById('kpi-sales').textContent = `${totalSales.toLocaleString('en-US')} SDG`;
+      document.getElementById('kpi-delivery').textContent = `${totalDelivery.toLocaleString('en-US')} SDG`;
+      document.getElementById('kpi-active').textContent = activeCount;
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(o => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        const timeFormatted = o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        return `
+          <div class="order-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <span style="font-size:11px;font-weight:800;color:var(--primary);">${o.store_name || 'سافوري بيتزا'}</span>
+                <h3 class="font-heading" style="font-size:16px;font-weight:900;">#${o.order_number} — ${o.customer_name}</h3>
+                <span style="font-size:12px;color:var(--muted);">${timeFormatted} ${o.customer_phone ? `• ${o.customer_phone}` : ''}</span>
+              </div>
+              <span class="badge st-${o.status}">${STATUS_LABELS[o.status] || o.status}</span>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700;">
+              <span>${TYPE_LABELS[o.order_type] || o.order_type}</span>
+              ${o.zone_or_table ? `<span>• 📍 ${o.zone_or_table}</span>` : ''}
+              ${o.gps_url ? `<a href="${o.gps_url}" target="_blank" style="color:var(--blue);text-decoration:underline;">• 🗺️ موقع GPS (${o.gps_distance_km || ''} كم)</a>` : ''}
+            </div>
+
+            ${o.address_note ? `<div style="font-size:12px;color:var(--muted);">🏠 العنوان: ${o.address_note}</div>` : ''}
+
+            <div class="items-box">
+              ${items.map(it => `
+                <div style="display:flex;justify-content:space-between;padding:2px 0;">
+                  <span><strong>${it.qty}×</strong> ${it.name} ${it.sizeLabel ? `(${it.sizeLabel})` : ''} ${it.note ? `<em style="color:var(--primary);">[${it.note}]</em>` : ''}</span>
+                  <span>${Number((it.unitPrice || 0) * (it.qty || 1)).toLocaleString('en-US')} SDG</span>
+                </div>
+              `).join('')}
+              ${o.general_note ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);color:var(--primary);font-size:12px;">📝 ملاحظة: ${o.general_note}</div>` : ''}
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900;">
+              <span>التوصيل: ${Number(o.delivery_fee_sdg || 0).toLocaleString('en-US')} SDG</span>
+              <span style="color:var(--primary);font-size:15px;">الإجمالي: ${Number(o.total_sdg || 0).toLocaleString('en-US')} SDG</span>
+            </div>
+
+            <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" style="flex:1;min-width:140px;font-weight:700;">
+                ${Object.entries(STATUS_LABELS).map(([k, label]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${label}</option>`).join('')}
+              </select>
+              <input type="text" value="${(o.driver_name || '').replace(/"/g, '&quot;')}" onchange="assignDriver('${o.id}', this.value)" placeholder="اسم كابتن التوصيل..." style="flex:1;min-width:150px;" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+      const idx = allOrders.findIndex(o => o.id === orderId);
+      if (idx !== -1) allOrders[idx].status = newStatus;
+      renderOrders();
+      await sb.from('orders').update({ status: newStatus }).eq('id', orderId);
+    }
+
+    async function assignDriver(orderId, driverName) {
+      const clean = driverName.trim();
+      const idx = allOrders.findIndex(o => o.id === orderId);
+      if (idx !== -1) allOrders[idx].driver_name = clean;
+      await sb.from('orders').update({ driver_name: clean }).eq('id', orderId);
+    }
+
+    function exportCSV() {
+      const list = getFilteredOrders();
+      const headers = ['رقم الطلب', 'المطعم', 'التاريخ', 'الزبون', 'الهاتف', 'النوع', 'المنطقة/الطاولة', 'التوصيل', 'الإجمالي', 'الحالة', 'الكابتن'];
+      const rows = list.map(o => [
+        o.order_number,
+        o.store_name,
+        o.created_at,
+        o.customer_name,
+        o.customer_phone || '',
+        o.order_type,
+        o.zone_or_table || '',
+        o.delivery_fee_sdg,
+        o.total_sdg,
+        o.status,
+        o.driver_name || ''
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `orders-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
