@@ -466,11 +466,21 @@ function useGps() {
 }
 function clearGps() { form.gps = null; rerenderCart(); }
 
+function normPhone(v) {
+  return String(v || '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[^0-9+]/g, '');
+}
 async function sendOrder() {
   const err = m => { $('#cart-err').innerHTML = `<div class="err">${esc(m)}</div>`; };
   $('#cart-err').innerHTML = '';
   if (cur.s.is_open === false) return err('المطعم مغلق حالياً');
-  if (String(form.phone).replace(/[^0-9]/g, '').length < 6) return err('أدخل رقم هاتف صحيح');
+  // اقرأ الرقم من الحقل نفسه (الإكمال التلقائي قد لا يُبلغ الصفحة) ثم حوّل الأرقام العربية إلى إنجليزية
+  const telEl = document.querySelector('input[type="tel"]');
+  if (telEl) form.phone = telEl.value;
+  form.phone = normPhone(form.phone);
+  if (form.phone.replace(/[^0-9]/g, '').length < 6) return err('أدخل رقم هاتف صحيح');
   if (form.type === 'delivery' && !form.gps && !form.zone) return err('اختر الحي أو حدّد موقعك');
   if (form.type === 'dine_in' && !form.table.trim()) return err('أدخل رقم الطاولة');
   const btn = $('#send-btn'); btn.disabled = true; btn.textContent = 'جاري الإرسال…';
