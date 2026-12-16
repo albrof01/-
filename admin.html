@@ -122,11 +122,42 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-
 .toasts{position:fixed;top:72px;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}
 .toast.bad{background:#b03a2e}.toast.new{background:var(--brand)}
+
+/* ---- منيو / نوافذ / تقارير ---- */
+.bar2{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.bar2 h2{margin:0;font-size:20px;font-weight:800}
+.msec{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.mh{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#faf7f4;border-bottom:1px solid var(--line)}
+.mh>b{font-size:16px;font-weight:800}.mha{margin-inline-start:auto;display:flex;align-items:center;gap:6px}
+.tagx{font-size:11px;background:#fde8e6;color:var(--red);border-radius:99px;padding:1px 9px;font-weight:700}
+.mi{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f1ebe5}.mi:last-child{border-bottom:0}
+.mi.off .mtx,.mi.off .mth{opacity:.45}
+.mth{width:48px;height:48px;border-radius:12px;background:#f3efea;display:grid;place-items:center;font-size:22px;overflow:hidden;flex:none}.mth img{width:100%;height:100%;object-fit:cover}
+.mtx{flex:1;min-width:0}.mtx b{display:block;font-size:15px}.mtx small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mact{display:flex;align-items:center;gap:4px;flex:none}
+.mv{width:32px;height:32px;border-radius:10px;background:#f3efea;font-size:13px}.mv[disabled]{opacity:.3}
+.sw{width:44px;height:26px;border-radius:99px;background:#d6d3d1;position:relative;flex:none;transition:background .2s}.sw i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:var(--green)}.sw.on i{transform:translateX(-18px)}
+.mempty{padding:16px;color:var(--muted);font-size:14px;text-align:center}
+.backdrop{position:fixed;inset:0;background:rgba(20,16,14,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.backdrop{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:700px){.sheet{border-radius:24px}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}.sh-head h3{margin:0;font-size:19px;font-weight:800}
+.x{width:36px;height:36px;border-radius:50%;background:#f3efea;flex:none}
+.sh-body{overflow:auto;padding:6px 18px 22px}
+.srow{display:flex;gap:8px;margin-bottom:8px}.srow .sl{flex:1.3;min-width:0}.srow .sp{flex:1;min-width:0}
+.srow input{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fcfaf8;outline:0;width:100%}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.ibox{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ibox img{width:84px;height:84px;object-fit:cover;border-radius:14px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}@media(min-width:760px){.kpis{grid-template-columns:repeat(5,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:700}.kpi b{font-size:21px;font-weight:800}.kpi i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.brow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px}.bl{width:34%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:12px;background:#f3efea;border-radius:99px;overflow:hidden}.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}.bv{min-width:52px;text-align:left;font-weight:800;direction:ltr}
+.nav button{font-size:12px}.nav button span{font-size:19px}
 .spin{text-align:center;color:var(--muted);padding:70px 10px}
 </style>
 </head>
 <body>
 <div id="app"><div class="spin">جاري التحميل…</div></div>
+<div id="sheet"></div>
 <div id="toasts" class="toasts"></div>
 
 <script>
@@ -186,6 +217,7 @@ let actx = null;
 let booted = false;
 
 const canManage = () => cur && ['owner', 'manager'].includes(cur.role);
+const canReport = () => cur && ['owner', 'accountant'].includes(cur.role);
 const canAct = () => cur && ['owner', 'manager', 'staff'].includes(cur.role);
 
 /* ============ الصوت ============ */
@@ -287,7 +319,7 @@ async function selectRestaurant(id) {
   ls.set('adm_rest', id);
   if (channel) { try { sb.removeChannel(channel); } catch (_) {} channel = null; }
   clearInterval(pollTimer); clearInterval(tickTimer);
-  orders = []; known = new Set(); live = false; settings = null; filter = 'active'; tab = 'orders';
+  orders = []; known = new Set(); live = false; settings = null; filter = 'active'; tab = 'orders'; M = null; X = null;
   $('#app').innerHTML = '<div class="spin">جاري تحميل المطعم…</div>';
   const { data, error } = await sb.from('restaurant_settings').select('*').eq('restaurant_id', id).maybeSingle();
   if (error) return fatal(niceError(error));
@@ -355,9 +387,7 @@ function renderShell() {
   </div></header>
   <div id="openbar"></div>
   <main id="main"></main>
-  <nav class="nav">
-    <button data-act="tab" data-tab="orders" id="nav-orders"><span>🧾</span>الطلبات<i class="cnt hidden" id="navcnt">0</i></button>
-    ${canManage() ? `<button data-act="tab" data-tab="settings" id="nav-settings"><span>⚙️</span>الإعدادات</button>` : ''}
+  <nav class="nav">${[['orders','🧾','الطلبات',true],['menu','🍕','المنيو',canManage()],['extras','🏷️','العروض',canManage()],['reports','📊','التقارير',canReport()],['settings','⚙️','الإعدادات',canManage()]].filter(x=>x[3]).map(x=>`<button data-act="tab" data-tab="${x[0]}" id="nav-${x[0]}"><span>${x[1]}</span>${x[2]}${x[0]==='orders'?'<i class="cnt hidden" id="navcnt">0</i>':''}</button>`).join('')}
   </nav>`;
   const rs = $('#rsel'); if (rs) rs.addEventListener('change', () => selectRestaurant(rs.value));
   renderOpenBar(); renderTab(); updateBadges();
@@ -372,8 +402,10 @@ function renderOpenBar() {
        ${canManage() ? `<button data-act="toggle-open">${open ? 'إغلاق' : 'فتح'}</button>` : ''}</div></div>`;
 }
 function renderTab() {
+  const ok = { orders: true, menu: canManage(), extras: canManage(), settings: canManage(), reports: canReport() };
+  if (!ok[tab]) tab = 'orders';
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  if (tab === 'settings' && canManage()) renderSettings(); else { tab = 'orders'; document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'orders')); renderOrders(); }
+  if (tab === 'settings') renderSettings(); else if (tab === 'menu') renderMenu(); else if (tab === 'extras') renderExtras(); else if (tab === 'reports') renderReports(); else renderOrders();
 }
 
 /* ============ صفحة الطلبات ============ */
@@ -464,6 +496,10 @@ function renderSettings() {
       <label class="switch"><span><b>المطعم مفتوح الآن</b></span><input type="checkbox" id="f_open" ${s.is_open !== false ? 'checked' : ''} style="width:24px;height:24px"></label>
       <div class="field"><label>ساعات العمل (نص يظهر للزبائن)</label><input id="f_hours" value="${v('working_hours')}" maxlength="80" placeholder="مثال: من 12 ظهراً حتى 12 منتصف الليل"></div>
     </div>
+        <div class="panel"><h3>الشعار والغلاف</h3><p>يظهران في صفحة مطعمك عند الزبائن. تُصغَّر الصورة تلقائياً.</p>
+      <div class="two"><div><div class="mth" style="width:72px;height:72px;margin-bottom:8px">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="">` : '🍽️'}</div><button type="button" class="btn ghost sm" data-act="logo-pick">رفع الشعار</button></div>
+      <div><div class="mth" style="width:100%;height:72px;margin-bottom:8px">${s.cover_url ? `<img src="${esc(s.cover_url)}" alt="">` : '🖼️'}</div><button type="button" class="btn ghost sm" data-act="cover-pick">رفع الغلاف</button></div></div>
+    </div>
     <div class="panel"><h3>عن المطعم</h3>
       <div class="field"><label>وصف قصير</label><textarea id="f_desc" rows="2" maxlength="200">${v('description')}</textarea></div>
       <div class="field"><label>لون المطعم</label><div class="colorrow"><input type="color" id="f_color" value="${/^#[0-9a-fA-F]{6}$/.test(s.brand_color || '') ? esc(s.brand_color) : CFG.defaultColor}"><small style="margin:0">يصبغ صفحة مطعمك عند الزبائن</small></div></div>
@@ -531,6 +567,339 @@ function useGeo() {
     toast('✅ تم التقاط الموقع. اضغط حفظ.');
   }, () => toast('تعذر تحديد الموقع. اسمح للمتصفح بالوصول للموقع.', 'bad'), { enableHighAccuracy: true, timeout: 15000 });
 }
+
+/* ============ نوافذ عامة + رفع الصور ============ */
+function openSheet(title, body) {
+  $('#sheet').innerHTML = `<div class="backdrop" data-act="closebg"><div class="sheet"><div class="sh-head"><h3>${esc(title)}</h3><button class="x" data-act="close">✕</button></div><div class="sh-body">${body}</div></div></div>`;
+}
+const closeSheet = () => { $('#sheet').innerHTML = ''; };
+const shErr = m => { const e = $('#sh_err'); if (e) e.innerHTML = m ? `<div class="err">${esc(m)}</div>` : ''; };
+const num0 = t => { const n = numOrNull(t); return n; };
+function compress(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error('تعذر معالجة الصورة')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('ملف الصورة غير صالح')); };
+    img.src = u;
+  });
+}
+async function uploadImage(file, folder, max) {
+  const blob = await compress(file, max);
+  const path = `${cur.id}/${folder}-${Date.now()}.jpg`;
+  const { error } = await sb.storage.from('restaurant-media').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return sb.storage.from('restaurant-media').getPublicUrl(path).data.publicUrl;
+}
+
+/* ============ المنيو ============ */
+let M = null, X = null, RP = { range: '7' };
+async function loadMenu(force) {
+  if (M && !force) return M;
+  const rid = cur.id;
+  const [c, i, s] = await Promise.all([
+    sb.from('menu_categories').select('*').eq('restaurant_id', rid).order('sort_order'),
+    sb.from('menu_items').select('*').eq('restaurant_id', rid).order('sort_order'),
+    sb.from('menu_item_sizes').select('*').eq('restaurant_id', rid).order('sort_order')]);
+  const e = c.error || i.error || s.error; if (e) throw e;
+  M = { cats: c.data || [], items: (i.data || []).map(it => ({ ...it, sizes: (s.data || []).filter(z => z.item_id === it.id) })) };
+  return M;
+}
+async function renderMenu() {
+  const main = $('#main'); if (!main || tab !== 'menu') return;
+  if (!M) main.innerHTML = '<div class="spin">جاري تحميل المنيو…</div>';
+  try { await loadMenu(); } catch (e) { main.innerHTML = `<div class="err">${esc(niceError(e))}</div>`; return; }
+  if (tab !== 'menu') return;
+  const y = window.scrollY;
+  const sizesTxt = it => it.sizes.map(z => (z.label ? z.label + ' ' : '') + Number(z.price_sdg).toLocaleString('en-US')).join(' • ') || 'بدون سعر!';
+  const row = (it, idx, n) => `<div class="mi ${it.is_available ? '' : 'off'}">
+    <div class="mth">${it.image_url ? `<img src="${esc(it.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : '🍽️'}</div>
+    <div class="mtx"><b>${esc(it.name)}</b><small>${esc(sizesTxt(it))}</small></div>
+    <div class="mact">
+      <button class="sw ${it.is_available ? 'on' : ''}" data-act="avail" data-id="${esc(it.id)}" title="متوفر"><i></i></button>
+      <button class="mv" data-act="item-up" data-id="${esc(it.id)}" ${idx === 0 ? 'disabled' : ''}>▲</button>
+      <button class="mv" data-act="item-down" data-id="${esc(it.id)}" ${idx === n - 1 ? 'disabled' : ''}>▼</button>
+      <button class="mv" data-act="item-edit" data-id="${esc(it.id)}">✏️</button></div></div>`;
+  const sec = (c, items, ci, cn) => `<section class="msec"><div class="mh"><b>${c ? esc(c.name) : 'بدون تصنيف'}</b>${c && !c.is_active ? '<span class="tagx">مخفي</span>' : ''}
+    <span class="mha">${c ? `<button class="mv" data-act="cat-up" data-id="${esc(c.id)}" ${ci === 0 ? 'disabled' : ''}>▲</button><button class="mv" data-act="cat-down" data-id="${esc(c.id)}" ${ci === cn - 1 ? 'disabled' : ''}>▼</button><button class="mv" data-act="cat-edit" data-id="${esc(c.id)}">✏️</button>` : ''}
+    <button class="btn ghost sm" data-act="item-new" data-cat="${c ? esc(c.id) : ''}">＋ صنف</button></span></div>
+    ${items.length ? items.map((it, i) => row(it, i, items.length)).join('') : '<div class="mempty">لا توجد أصناف</div>'}</section>`;
+  const loose = M.items.filter(i => !i.category_id || !M.cats.some(c => c.id === i.category_id));
+  main.innerHTML = `<div class="bar2"><h2>المنيو</h2><button class="btn sm" data-act="cat-new">＋ تصنيف</button></div>
+    ${M.cats.map((c, ci) => sec(c, M.items.filter(i => i.category_id === c.id), ci, M.cats.length)).join('')}
+    ${loose.length ? sec(null, loose) : ''}
+    ${!M.cats.length && !loose.length ? '<div class="empty"><span>🍕</span>ابدأ بإضافة تصنيف (مثل: البيتزا) ثم أضف أصنافك.</div>' : ''}`;
+  window.scrollTo(0, y);
+}
+function catSheet(id) {
+  const c = id ? M.cats.find(x => x.id === id) : null;
+  openSheet(c ? 'تعديل التصنيف' : 'تصنيف جديد', `<form id="cf" data-id="${c ? esc(c.id) : ''}">
+    <div class="field"><label>اسم التصنيف</label><input id="c_name" required maxlength="60" value="${esc(c ? c.name : '')}"></div>
+    <label class="switch"><span><b>ظاهر للزبائن</b></span><input type="checkbox" id="c_act" ${!c || c.is_active ? 'checked' : ''} style="width:24px;height:24px"></label>
+    <div id="sh_err"></div><button class="btn block" style="margin-top:14px">حفظ</button>
+    ${c ? `<button type="button" class="btn danger block" data-act="cat-del" data-id="${esc(c.id)}" style="margin-top:10px">حذف التصنيف</button><div class="hint">عند الحذف تبقى أصنافه وتصير «بدون تصنيف».</div>` : ''}</form>`);
+}
+async function saveCat(f) {
+  const name = $('#c_name').value.trim(); if (!name) return shErr('اكتب اسم التصنيف.');
+  const p = { name, is_active: $('#c_act').checked };
+  const id = f.dataset.id;
+  const r = id ? await sb.from('menu_categories').update(p).eq('id', id).select('id')
+    : await sb.from('menu_categories').insert({ ...p, restaurant_id: cur.id, sort_order: M.cats.reduce((m, c) => Math.max(m, c.sort_order), 0) + 1 }).select('id');
+  if (r.error || !r.data || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحفظ.');
+  closeSheet(); toast('✅ تم الحفظ'); await loadMenu(true); renderMenu();
+}
+function sizeRow(z) {
+  return `<div class="srow" data-sid="${esc(z.id || '')}"><input class="sl" placeholder="الحجم (مثال: صغيرة)" maxlength="30" value="${esc(z.label || '')}"><input class="sp" inputmode="decimal" dir="ltr" placeholder="السعر" value="${esc(z.price_sdg == null ? '' : z.price_sdg)}"><button type="button" class="x" data-act="size-del">✕</button></div>`;
+}
+let itemImg = '';
+function imgBox() {
+  return itemImg ? `<div class="ibox"><img src="${esc(itemImg)}" alt=""><button type="button" class="btn danger sm" data-act="img-rm">إزالة الصورة</button></div>` : '';
+}
+function itemSheet(id, catId) {
+  const it = id ? M.items.find(x => x.id === id) : null;
+  itemImg = it ? (it.image_url || '') : '';
+  const sizes = it && it.sizes.length ? it.sizes : [{ label: '', price_sdg: '' }];
+  const sel = it ? it.category_id : (catId || '');
+  openSheet(it ? 'تعديل صنف' : 'صنف جديد', `<form id="itf" data-id="${it ? esc(it.id) : ''}">
+    <div class="field"><label>اسم الصنف</label><input id="i_name" required maxlength="80" value="${esc(it ? it.name : '')}"></div>
+    <div class="field"><label>الوصف (اختياري)</label><input id="i_desc" maxlength="200" value="${esc(it ? it.description : '')}"></div>
+    <div class="field"><label>التصنيف</label><select id="i_cat"><option value="">بدون تصنيف</option>${M.cats.map(c => `<option value="${esc(c.id)}" ${sel === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>صورة الصنف (اختيارية)</label><div id="i_imgbox">${imgBox()}</div><input type="file" id="i_file" accept="image/*"><small>تُصغَّر الصورة تلقائياً قبل الرفع.</small></div>
+    <div class="field"><label>الأحجام والأسعار (SDG)</label><div id="i_sizes">${sizes.map(sizeRow).join('')}</div>
+      <div class="rowbtns"><button type="button" class="btn ghost sm" data-act="size-add">＋ حجم</button><button type="button" class="btn ghost sm" data-act="size-pizza">أحجام البيتزا الأربعة</button></div>
+      <small>صنف بسعر واحد (مثل مشروب): اترك خانة الحجم فارغة واكتب السعر فقط.</small></div>
+    <label class="switch"><span><b>متوفر للطلب</b></span><input type="checkbox" id="i_av" ${!it || it.is_available ? 'checked' : ''} style="width:24px;height:24px"></label>
+    <div id="sh_err"></div><button class="btn block" id="i_btn" style="margin-top:14px">حفظ الصنف</button>
+    ${it ? `<button type="button" class="btn danger block" data-act="item-del" data-id="${esc(it.id)}" style="margin-top:10px">حذف الصنف</button>` : ''}</form>`);
+}
+async function saveItem(f) {
+  const name = $('#i_name').value.trim(); if (!name) return shErr('اكتب اسم الصنف.');
+  const rows = [...document.querySelectorAll('#i_sizes .srow')].map(r => ({ id: r.dataset.sid, label: r.querySelector('.sl').value.trim(), raw: r.querySelector('.sp').value.trim() })).filter(r => r.label || r.raw);
+  if (!rows.length) return shErr('أضف سعراً واحداً على الأقل.');
+  for (const r of rows) { r.price = num0(r.raw); if (r.price === null || Number.isNaN(r.price) || r.price < 0) return shErr('تأكد أن كل حجم له سعر صحيح (أرقام فقط).'); }
+  const id = f.dataset.id, cat = $('#i_cat').value || null;
+  const p = { name, description: $('#i_desc').value.trim(), category_id: cat, image_url: itemImg || '', is_available: $('#i_av').checked };
+  const b = $('#i_btn'); b.disabled = true; b.textContent = 'جاري الحفظ…';
+  try {
+    let iid = id;
+    if (id) { const r = await sb.from('menu_items').update(p).eq('id', id).select('id'); if (r.error || !r.data.length) throw r.error || new Error('لم يتم الحفظ'); }
+    else {
+      const so = M.items.filter(i => i.category_id === cat).reduce((m, i) => Math.max(m, i.sort_order), 0) + 1;
+      const r = await sb.from('menu_items').insert({ ...p, restaurant_id: cur.id, sort_order: so }).select('id'); if (r.error || !r.data.length) throw r.error || new Error('لم يتم الحفظ'); iid = r.data[0].id;
+    }
+    const old = id ? M.items.find(i => i.id === id).sizes : [];
+    const keep = rows.filter(r => r.id).map(r => r.id);
+    for (const z of old.filter(z => !keep.includes(z.id))) { const d = await sb.from('menu_item_sizes').delete().eq('id', z.id); if (d.error) throw d.error; }
+    for (let k = 0; k < rows.length; k++) {
+      const r = rows[k], body = { label: r.label, price_sdg: r.price, sort_order: k + 1 };
+      const w = r.id ? await sb.from('menu_item_sizes').update(body).eq('id', r.id).select('id') : await sb.from('menu_item_sizes').insert({ ...body, item_id: iid, restaurant_id: cur.id }).select('id');
+      if (w.error) throw w.error;
+    }
+    closeSheet(); toast('✅ تم حفظ الصنف'); await loadMenu(true); renderMenu();
+  } catch (e) { b.disabled = false; b.textContent = 'حفظ الصنف'; shErr(niceError(e)); }
+}
+async function moveRow(kind, id, dir) {
+  const list = kind === 'cat' ? M.cats.slice() : (() => { const it = M.items.find(i => i.id === id); return M.items.filter(i => i.category_id === it.category_id); })();
+  list.sort((a, b) => a.sort_order - b.sort_order || String(a.id).localeCompare(b.id));
+  const i = list.findIndex(x => x.id === id), j = i + dir; if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  const tbl = kind === 'cat' ? 'menu_categories' : 'menu_items';
+  const res = await Promise.all(list.map((x, k) => sb.from(tbl).update({ sort_order: k + 1 }).eq('id', x.id)));
+  const bad = res.find(r => r.error); if (bad) toast(niceError(bad.error), true);
+  await loadMenu(true); renderMenu();
+}
+
+/* ============ العروض والأحياء ============ */
+async function loadExtras(force) {
+  if (X && !force) return X;
+  const [z, p] = await Promise.all([
+    sb.from('delivery_zones').select('*').eq('restaurant_id', cur.id).order('sort_order'),
+    sb.from('promotions').select('*').eq('restaurant_id', cur.id).order('created_at')]);
+  const e = z.error || p.error; if (e) throw e;
+  X = { zones: z.data || [], promos: p.data || [] }; return X;
+}
+async function renderExtras() {
+  const main = $('#main'); if (!main || tab !== 'extras') return;
+  if (!X) main.innerHTML = '<div class="spin">جاري التحميل…</div>';
+  try { await loadExtras(); } catch (e) { main.innerHTML = `<div class="err">${esc(niceError(e))}</div>`; return; }
+  if (tab !== 'extras') return;
+  const k = n => Number(n || 0).toLocaleString('en-US');
+  main.innerHTML = `
+  <section class="msec"><div class="mh"><b>🏷️ العروض</b><span class="mha"><button class="btn sm" data-act="promo-new">＋ عرض</button></span></div>
+    ${X.promos.map(p => `<div class="mi ${p.is_active ? '' : 'off'}"><div class="mtx"><b>${esc(p.title)}</b><small>${esc(p.description || '')} — ${k(p.price_sdg)} SDG</small></div>
+      <div class="mact"><button class="sw ${p.is_active ? 'on' : ''}" data-act="promo-act" data-id="${esc(p.id)}"><i></i></button><button class="mv" data-act="promo-edit" data-id="${esc(p.id)}">✏️</button></div></div>`).join('') || '<div class="mempty">لا توجد عروض</div>'}</section>
+  <section class="msec"><div class="mh"><b>📍 أحياء التوصيل</b><span class="mha"><button class="btn sm" data-act="zone-new">＋ حي</button></span></div>
+    ${X.zones.map(z => `<div class="mi ${z.is_active ? '' : 'off'}"><div class="mtx"><b>${esc(z.name)}</b><small>رسوم التوصيل ${k(z.fee_sdg)} SDG${Number(z.approx_distance_km) ? ' — حوالي ' + esc(z.approx_distance_km) + ' كم' : ''}</small></div>
+      <div class="mact"><button class="sw ${z.is_active ? 'on' : ''}" data-act="zone-act" data-id="${esc(z.id)}"><i></i></button><button class="mv" data-act="zone-edit" data-id="${esc(z.id)}">✏️</button></div></div>`).join('') || '<div class="mempty">لا توجد أحياء. يمكن للزبون التوصيل بالـ GPS إن ضبطت موقع المطعم.</div>'}</section>`;
+}
+function zoneSheet(id) {
+  const z = id ? X.zones.find(x => x.id === id) : null;
+  openSheet(z ? 'تعديل حي' : 'حي جديد', `<form id="zf" data-id="${z ? esc(z.id) : ''}">
+    <div class="field"><label>اسم الحي</label><input id="z_name" required maxlength="60" value="${esc(z ? z.name : '')}"></div>
+    <div class="two"><div class="field"><label>رسوم التوصيل (SDG)</label><input id="z_fee" dir="ltr" inputmode="decimal" required value="${esc(z ? z.fee_sdg : '')}"></div>
+    <div class="field"><label>المسافة التقريبية (كم)</label><input id="z_km" dir="ltr" inputmode="decimal" value="${esc(z ? z.approx_distance_km : '')}"></div></div>
+    <label class="switch"><span><b>متاح للتوصيل</b></span><input type="checkbox" id="z_act" ${!z || z.is_active ? 'checked' : ''} style="width:24px;height:24px"></label>
+    <div id="sh_err"></div><button class="btn block" style="margin-top:14px">حفظ</button>
+    ${z ? `<button type="button" class="btn danger block" data-act="zone-del" data-id="${esc(z.id)}" style="margin-top:10px">حذف الحي</button>` : ''}</form>`);
+}
+function promoSheet(id) {
+  const p = id ? X.promos.find(x => x.id === id) : null;
+  openSheet(p ? 'تعديل عرض' : 'عرض جديد', `<form id="pf" data-id="${p ? esc(p.id) : ''}">
+    <div class="field"><label>عنوان العرض</label><input id="p_title" required maxlength="60" value="${esc(p ? p.title : '')}"></div>
+    <div class="field"><label>التفاصيل</label><input id="p_desc" maxlength="200" value="${esc(p ? p.description : '')}" placeholder="مثال: بيتزا عائلية + مشروبين"></div>
+    <div class="two"><div class="field"><label>سعر العرض (SDG)</label><input id="p_price" dir="ltr" inputmode="decimal" required value="${esc(p ? p.price_sdg : '')}"></div>
+    <div class="field"><label>شارة قصيرة</label><input id="p_badge" maxlength="20" value="${esc(p ? p.badge_text : 'عرض خاص')}"></div></div>
+    <label class="switch"><span><b>العرض فعّال</b></span><input type="checkbox" id="p_act" ${!p || p.is_active ? 'checked' : ''} style="width:24px;height:24px"></label>
+    <div id="sh_err"></div><button class="btn block" style="margin-top:14px">حفظ</button>
+    ${p ? `<button type="button" class="btn danger block" data-act="promo-del" data-id="${esc(p.id)}" style="margin-top:10px">حذف العرض</button>` : ''}</form>`);
+}
+async function saveSimple(table, id, body, ins) {
+  const r = id ? await sb.from(table).update(body).eq('id', id).select('id') : await sb.from(table).insert({ ...body, restaurant_id: cur.id, ...(ins || {}) }).select('id');
+  if (r.error || !r.data || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحفظ.');
+  closeSheet(); toast('✅ تم الحفظ'); await loadExtras(true); renderExtras();
+}
+
+/* ============ التقارير ============ */
+function rangeStart(r) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (r === 'today') return d; if (r === '7') { d.setDate(d.getDate() - 6); return d; } if (r === '30') { d.setDate(d.getDate() - 29); return d; } return null;
+}
+let RROWS = [];
+async function renderReports() {
+  const main = $('#main'); if (!main || tab !== 'reports') return;
+  main.innerHTML = '<div class="spin">جاري إعداد التقرير…</div>';
+  const from = rangeStart(RP.range);
+  let q = sb.from('orders').select('order_number,status,order_type,total_sdg,delivery_fee_sdg,subtotal_sdg,items,rating,created_at').eq('restaurant_id', cur.id).order('created_at', { ascending: false }).limit(3000);
+  if (from) q = q.gte('created_at', from.toISOString());
+  const { data, error } = await q;
+  if (tab !== 'reports') return;
+  if (error) { main.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  const rows = RROWS = data || [];
+  const ok = rows.filter(o => o.status !== 'cancelled');
+  const sum = (a, f) => a.reduce((s, o) => s + Number(f(o) || 0), 0);
+  const sales = sum(ok, o => o.total_sdg), fees = sum(ok, o => o.delivery_fee_sdg);
+  const rated = rows.filter(o => o.rating), avgR = rated.length ? rated.reduce((s, o) => s + o.rating, 0) / rated.length : 0;
+  const K = n => Math.round(n).toLocaleString('en-US');
+  const items = {};
+  ok.forEach(o => (Array.isArray(o.items) ? o.items : []).forEach(i => { const n = i.name || '—'; const t = items[n] || (items[n] = { q: 0, v: 0 }); t.q += Number(i.qty) || 0; t.v += (Number(i.unitPrice) || 0) * (Number(i.qty) || 0); }));
+  const top = Object.entries(items).sort((a, b) => b[1].q - a[1].q).slice(0, 5);
+  const types = { delivery: 0, pickup: 0, dine_in: 0 }; ok.forEach(o => { if (o.order_type in types) types[o.order_type]++; });
+  const days = {}; ok.forEach(o => { const d = new Date(o.created_at), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; days[k] = (days[k] || 0) + Number(o.total_sdg || 0); });
+  const dEntries = Object.entries(days).sort().slice(-30);
+  const bars = (arr, fmtv) => { const mx = Math.max(1, ...arr.map(a => a[1])); return arr.map(a => `<div class="brow"><span class="bl">${esc(a[0])}</span><div class="bt"><i style="width:${Math.max(3, a[1] / mx * 100)}%"></i></div><span class="bv">${fmtv(a[1])}</span></div>`).join('') || '<div class="mempty">لا توجد بيانات</div>'; };
+  const R = [['today', 'اليوم'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوماً'], ['all', 'الكل']];
+  main.innerHTML = `
+  <div class="chips">${R.map(r => `<button class="chip ${RP.range === r[0] ? 'on' : ''}" data-act="range" data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
+  <div class="kpis">
+    <div class="kpi"><small>إجمالي المبيعات</small><b>${K(sales)}</b><i>SDG</i></div>
+    <div class="kpi"><small>عدد الطلبات</small><b>${ok.length}</b><i>${rows.length - ok.length ? (rows.length - ok.length) + ' ملغاة' : 'لا ملغاة'}</i></div>
+    <div class="kpi"><small>متوسط الطلب</small><b>${K(ok.length ? sales / ok.length : 0)}</b><i>SDG</i></div>
+    <div class="kpi"><small>رسوم التوصيل</small><b>${K(fees)}</b><i>SDG</i></div>
+    <div class="kpi"><small>⭐ متوسط التقييم</small><b>${rated.length ? avgR.toFixed(1) : '—'}</b><i>${rated.length} تقييم</i></div>
+  </div>
+  ${rows.length >= 3000 ? '<div class="note-box">يعرض التقرير أحدث 3000 طلب فقط.</div>' : ''}
+  <div class="panel"><h3>الأكثر مبيعاً</h3>${bars(top.map(t => [t[0] + ` (${t[1].q})`, t[1].q]), v => v)}</div>
+  <div class="panel"><h3>الطلبات حسب النوع</h3>${bars([['🛵 توصيل', types.delivery], ['🏪 استلام', types.pickup], ['🍽️ صالة', types.dine_in]], v => v)}</div>
+  ${RP.range !== 'today' ? `<div class="panel"><h3>المبيعات اليومية</h3>${bars(dEntries.map(d => [d[0].slice(5), d[1]]), K)}</div>` : ''}
+  <button class="btn ghost block" data-act="csv" ${rows.length ? '' : 'disabled'}>⬇️ تصدير Excel (CSV)</button>
+  <p class="sub" style="text-align:center">المبيعات لا تشمل الطلبات الملغاة.</p>`;
+}
+function exportCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const head = ['رقم الطلب', 'التاريخ', 'النوع', 'الحالة', 'الأصناف', 'المجموع', 'التوصيل', 'التقييم'];
+  const lines = RROWS.map(o => [o.order_number, o.created_at, TYPES[o.order_type] || o.order_type, STATUS[o.status] || o.status,
+    (Array.isArray(o.items) ? o.items : []).map(i => `${i.qty}× ${i.name}${i.sizeLabel ? ' (' + i.sizeLabel + ')' : ''}`).join(' | '), o.total_sdg, o.delivery_fee_sdg, o.rating || ''].map(q).join(','));
+  const blob = new Blob(['\ufeff' + [head.map(q).join(',')].concat(lines).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `report-${cur.slug}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ============ شعار وغلاف المطعم ============ */
+async function uploadBrand(kind, file) {
+  const col = kind === 'logo' ? 'logo_url' : 'cover_url';
+  toast('جاري رفع الصورة…');
+  try {
+    const url = await uploadImage(file, kind, kind === 'logo' ? 400 : 1200);
+    const { data, error } = await sb.from('restaurant_settings').update({ [col]: url }).eq('restaurant_id', cur.id).select('*');
+    if (error || !data.length) throw error || new Error('لم يتم الحفظ');
+    settings = data[0]; toast('✅ تم رفع الصورة'); renderSettings();
+  } catch (e) { toast(niceError(e), true); }
+}
+
+/* ============ أحداث الأقسام الجديدة ============ */
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, id = t.dataset.id;
+  try {
+    if (a === 'close') closeSheet();
+    else if (a === 'closebg') { if (ev.target === t) closeSheet(); }
+    else if (a === 'cat-new') catSheet(null);
+    else if (a === 'cat-edit') catSheet(id);
+    else if (a === 'cat-up' || a === 'cat-down') moveRow('cat', id, a === 'cat-up' ? -1 : 1);
+    else if (a === 'cat-del') { if (!confirm('حذف هذا التصنيف؟')) return; const r = await sb.from('menu_categories').delete().eq('id', id).select('id'); if (r.error || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحذف'); closeSheet(); await loadMenu(true); renderMenu(); }
+    else if (a === 'item-new') { if (!M) await loadMenu(); itemSheet(null, t.dataset.cat); }
+    else if (a === 'item-edit') itemSheet(id);
+    else if (a === 'item-up' || a === 'item-down') moveRow('item', id, a === 'item-up' ? -1 : 1);
+    else if (a === 'avail') {
+      const it = M.items.find(i => i.id === id); t.disabled = true;
+      const r = await sb.from('menu_items').update({ is_available: !it.is_available }).eq('id', id).select('id');
+      if (r.error || !r.data.length) { t.disabled = false; return toast(r.error ? niceError(r.error) : 'لم يتم التغيير', true); }
+      it.is_available = !it.is_available; renderMenu();
+    }
+    else if (a === 'item-del') { if (!confirm('حذف هذا الصنف نهائياً؟')) return; const r = await sb.from('menu_items').delete().eq('id', id).select('id'); if (r.error || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحذف'); closeSheet(); toast('تم الحذف'); await loadMenu(true); renderMenu(); }
+    else if (a === 'size-add') { $('#i_sizes').insertAdjacentHTML('beforeend', sizeRow({})); }
+    else if (a === 'size-del') { const rows = document.querySelectorAll('#i_sizes .srow'); if (rows.length > 1) t.closest('.srow').remove(); else { t.closest('.srow').querySelectorAll('input').forEach(i => i.value = ''); } }
+    else if (a === 'size-pizza') {
+      const box = $('#i_sizes'); const ex = [...box.querySelectorAll('.srow')];
+      ['صغيرة', 'وسط', 'كبيرة', 'عائلية'].forEach((lb, k) => { let r = ex[k]; if (!r) { box.insertAdjacentHTML('beforeend', sizeRow({})); r = box.lastElementChild; } r.querySelector('.sl').value = lb; });
+    }
+    else if (a === 'img-rm') { itemImg = ''; $('#i_imgbox').innerHTML = ''; }
+    else if (a === 'zone-new') zoneSheet(null); else if (a === 'zone-edit') zoneSheet(id);
+    else if (a === 'promo-new') promoSheet(null); else if (a === 'promo-edit') promoSheet(id);
+    else if (a === 'zone-act' || a === 'promo-act') {
+      const z = a === 'zone-act'; const row = (z ? X.zones : X.promos).find(x => x.id === id); t.disabled = true;
+      const r = await sb.from(z ? 'delivery_zones' : 'promotions').update({ is_active: !row.is_active }).eq('id', id).select('id');
+      if (r.error || !r.data.length) { t.disabled = false; return toast(r.error ? niceError(r.error) : 'لم يتم التغيير', true); }
+      row.is_active = !row.is_active; renderExtras();
+    }
+    else if (a === 'zone-del' || a === 'promo-del') {
+      if (!confirm('تأكيد الحذف؟')) return; const z = a === 'zone-del';
+      const r = await sb.from(z ? 'delivery_zones' : 'promotions').delete().eq('id', id).select('id');
+      if (r.error || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحذف'); closeSheet(); await loadExtras(true); renderExtras();
+    }
+    else if (a === 'range') { RP.range = t.dataset.r; renderReports(); }
+    else if (a === 'csv') exportCsv();
+    else if (a === 'logo-pick' || a === 'cover-pick') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => i.files[0] && uploadBrand(a === 'logo-pick' ? 'logo' : 'cover', i.files[0]); i.click(); }
+  } catch (e) { toast(niceError(e), true); }
+});
+document.addEventListener('submit', ev => {
+  const f = ev.target; if (!f || !f.id) return;
+  if (f.id === 'cf') { ev.preventDefault(); saveCat(f); }
+  else if (f.id === 'itf') { ev.preventDefault(); saveItem(f); }
+  else if (f.id === 'zf') {
+    ev.preventDefault(); const name = $('#z_name').value.trim(), fee = num0($('#z_fee').value), km = num0($('#z_km').value);
+    if (!name) return shErr('اكتب اسم الحي.'); if (fee === null || Number.isNaN(fee) || fee < 0) return shErr('رسوم التوصيل أرقام فقط.'); if (Number.isNaN(km) || (km !== null && km < 0)) return shErr('المسافة أرقام فقط.');
+    saveSimple('delivery_zones', f.dataset.id, { name, fee_sdg: fee, approx_distance_km: km == null ? 0 : km, is_active: $('#z_act').checked }, { sort_order: X.zones.length + 1 });
+  } else if (f.id === 'pf') {
+    ev.preventDefault(); const title = $('#p_title').value.trim(), price = num0($('#p_price').value);
+    if (!title) return shErr('اكتب عنوان العرض.'); if (price === null || Number.isNaN(price) || price < 0) return shErr('سعر العرض أرقام فقط.');
+    saveSimple('promotions', f.dataset.id, { title, description: $('#p_desc').value.trim(), price_sdg: price, badge_text: $('#p_badge').value.trim() || 'عرض خاص', is_active: $('#p_act').checked });
+  }
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t && t.id === 'i_file' && t.files && t.files[0]) {
+    const box = $('#i_imgbox'); box.innerHTML = '<small>جاري رفع الصورة…</small>';
+    try { itemImg = await uploadImage(t.files[0], 'item', 900); box.innerHTML = imgBox(); } catch (e) { box.innerHTML = imgBox(); shErr(niceError(e)); }
+    t.value = '';
+  }
+});
 
 /* ============ الأحداث ============ */
 document.addEventListener('click', async ev => {
