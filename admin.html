@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة المطعم</title>
+<meta name="theme-color" content="#1c1917">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+<style>
+:root{--brand:#D93A2B;--brand-soft:color-mix(in srgb,var(--brand) 12%,white);--ink:#1c1917;--muted:#78716c;--bg:#f6f2ee;--card:#fff;--line:#e7dfd7;--green:#2f8f4e;--red:#c0392b;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal','Segoe UI',Tahoma,system-ui,sans-serif;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+a{color:inherit}
+.hidden{display:none!important}
+
+/* ---- login ---- */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px 22px;box-shadow:0 10px 40px rgba(28,25,23,.08)}
+.login-card h1{margin:0 0 4px;font-size:24px;font-weight:800}
+.login-card p{margin:0 0 18px;color:var(--muted);font-size:14px}
+
+/* ---- fields / buttons ---- */
+.field{margin-top:12px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:#44403c}
+.field input,.field select,.field textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fcfaf8;outline:0}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);background:#fff}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:13px;font-weight:800;background:var(--brand);color:#fff;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.block{width:100%}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.green{background:var(--green)}
+.btn.danger{background:#fff;border:1px solid #f1c4bf;color:var(--red)}
+.btn.sm{padding:9px 14px;font-size:14px;border-radius:12px}
+.err{background:#fde8e6;color:#b03a2e;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:700;margin-top:12px}
+.note-box{background:#fff7e0;color:#7a5b00;padding:10px 12px;border-radius:12px;font-size:14px;margin-top:12px}
+
+/* ---- shell ---- */
+.top{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;padding-top:env(safe-area-inset-top)}
+.top-in{max-width:1100px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.rname{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.rname b{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rname select{background:#2d2926;color:#fff;border:1px solid #44403c;border-radius:10px;padding:6px 8px;max-width:100%}
+.dot{width:10px;height:10px;border-radius:50%;background:#a8a29e;flex:none}
+.dot.on{background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.2)}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:#2d2926;color:#fff;font-size:18px;flex:none}
+.icon-btn.off{opacity:.45}
+.role-tag{font-size:11px;font-weight:700;background:#2d2926;padding:2px 9px;border-radius:99px;color:#d6d3d1;white-space:nowrap}
+.openbar{background:#e6f4ea;color:var(--green);padding:8px 14px;font-weight:700;font-size:14px}
+.openbar.closed{background:#fde8e6;color:var(--red)}
+.openbar-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.openbar button{background:#fff;border-radius:99px;padding:5px 14px;font-weight:800;font-size:13px;border:1px solid currentColor;color:inherit}
+main{max-width:1100px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;max-width:240px;padding:10px 4px 8px;font-weight:800;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:0;position:relative}
+.nav button span{font-size:20px;line-height:1.3}
+.nav button.on{color:var(--brand)}
+.nav .cnt{position:absolute;top:2px;right:calc(50% + 6px);min-width:20px;height:20px;border-radius:99px;background:var(--brand);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+
+/* ---- orders ---- */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 15px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.chip b{margin-inline-start:6px;background:#f3efea;border-radius:99px;padding:0 8px;font-size:12px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.on b{background:rgba(255,255,255,.2)}
+.ogrid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.ogrid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1040px){.ogrid{grid-template-columns:repeat(3,1fr)}}
+.oc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;border-top:5px solid var(--line)}
+.oc.st-pending{border-top-color:#f59e0b;box-shadow:0 0 0 2px #fde7b0}
+.oc.st-preparing{border-top-color:#3b82f6}
+.oc.st-dispatched{border-top-color:#8b5cf6}
+.oc.st-completed{border-top-color:var(--green)}
+.oc.st-cancelled{border-top-color:var(--red);opacity:.8}
+.oc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.num{font-size:17px;font-weight:800;direction:ltr}
+.st{padding:2px 11px;border-radius:99px;font-size:12px;font-weight:800;background:#f3efea}
+.st-pending .st{background:#fef3c7;color:#92400e}.st-preparing .st{background:#dbeafe;color:#1e40af}.st-dispatched .st{background:#ede9fe;color:#5b21b6}.st-completed .st{background:#e6f4ea;color:var(--green)}.st-cancelled .st{background:#fde8e6;color:var(--red)}
+.ago{margin-inline-start:auto;font-size:13px;color:var(--muted);font-weight:700}
+.ago.late{color:var(--red)}
+.cust{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
+.cust a{color:var(--brand);direction:ltr;text-decoration:none}
+.where{background:#faf7f4;border-radius:12px;padding:8px 12px;font-size:14px}
+.where b{display:block}
+.where a{color:var(--brand);font-weight:800}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.lines li:last-child{border-bottom:0}
+.lines .q{display:inline-block;min-width:34px;font-weight:800;color:var(--brand);direction:ltr}
+.lines small{color:var(--muted)}
+.lines em{display:block;font-style:normal;color:#92400e;background:#fff7e0;border-radius:8px;padding:2px 8px;margin:3px 0 0 0;font-size:13px}
+.onote{background:#fff7e0;color:#7a5b00;border-radius:12px;padding:8px 12px;font-size:14px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.sum small{color:var(--muted);font-weight:500}
+.sum .t{font-size:18px}
+.rate{font-size:14px;background:#f6f2ee;border-radius:12px;padding:8px 12px}
+.rate .s{color:#f59e0b;letter-spacing:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{flex:1;min-width:120px}
+.acts .btn.danger{flex:0 0 auto;min-width:0}
+.empty{text-align:center;color:var(--muted);padding:60px 10px}
+.empty span{font-size:42px;display:block;margin-bottom:6px}
+
+/* ---- settings ---- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel h3{margin:0 0 2px;font-size:17px;font-weight:800}
+.panel>p{margin:0 0 6px;color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+.colorrow{display:flex;gap:10px;align-items:center}
+.colorrow input[type=color]{width:54px;height:46px;padding:2px;border-radius:12px;flex:none}
+.savebar{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:20;padding-top:6px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.toasts{position:fixed;top:72px;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}
+.toast.bad{background:#b03a2e}.toast.new{background:var(--brand)}
+.spin{text-align:center;color:var(--muted);padding:70px 10px}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">جاري التحميل…</div></div>
+<div id="toasts" class="toasts"></div>
+
+<script>
+/* ============ الإعدادات ============ */
+const CFG = {
+  url: 'https://avlmdkjwidjfwnwubygd.supabase.co',
+  key: 'sb_publishable_F25SdZ5uPxywo79ijaBqxw_9d48KsrL',
+  defaultColor: '#D93A2B',
+  pollMs: 20000
+};
+
+/* ============ أدوات ============ */
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US') + ' SDG';
+const one = v => Array.isArray(v) ? (v[0] || {}) : (v || {});
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : ''); el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), 4200);
+}
+function setTheme(color) {
+  const c = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : CFG.defaultColor;
+  document.documentElement.style.setProperty('--brand', c);
+}
+function niceError(e) {
+  const m = (e && e.message) || String(e || '');
+  if (/Invalid login credentials/i.test(m)) return 'البريد أو كلمة المرور غير صحيحة';
+  if (/Email not confirmed/i.test(m)) return 'لم يتم تأكيد هذا الحساب بعد';
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'تعذر الاتصال بالإنترنت أو بالخادم';
+  if (/row-level security|permission denied/i.test(m)) return 'ليس لديك صلاحية لهذا الإجراء';
+  return m || 'حدث خطأ غير متوقع';
+}
+
+const STATUS = { pending: 'طلب جديد', preparing: 'قيد التحضير', dispatched: 'في الطريق', completed: 'تم الاستلام', cancelled: 'ملغي' };
+const TYPES = { delivery: '🛵 توصيل', pickup: '🏪 استلام من المطعم', dine_in: '🍽️ في الصالة' };
+const DISPATCH_LABEL = { delivery: 'تم إرسال الطلب 🛵', pickup: 'جاهز للاستلام', dine_in: 'تم التقديم' };
+const ROLE_LBL = { owner: 'مالك', manager: 'مدير', staff: 'موظف', accountant: 'محاسب' };
+const NEXT = { pending: 'preparing', preparing: 'dispatched', dispatched: 'completed' };
+const isActive = s => s === 'pending' || s === 'preparing' || s === 'dispatched';
+
+/* ============ الحالة ============ */
+let sb = null, me = null, isSuper = false;
+let mems = [];            // [{id,name,slug,status,role}]
+let cur = null;           // المطعم الحالي
+let settings = null;
+let orders = [];
+let known = new Set();
+let tab = 'orders', filter = 'active';
+let channel = null, pollTimer = null, tickTimer = null, live = false;
+let soundOn = ls.get('adm_sound', true);
+let actx = null;
+let booted = false;
+
+const canManage = () => cur && ['owner', 'manager'].includes(cur.role);
+const canAct = () => cur && ['owner', 'manager', 'staff'].includes(cur.role);
+
+/* ============ الصوت ============ */
+function unlockAudio() {
+  try {
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (_) {}
+}
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+function beep() {
+  if (!soundOn) return;
+  try {
+    unlockAudio(); if (!actx) return;
+    const t0 = actx.currentTime;
+    [0, .28, .56].forEach((d, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.4, t0 + d + .02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + .22);
+      o.connect(g); g.connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + .25);
+    });
+  } catch (_) {}
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
+}
+
+/* ============ الإقلاع ============ */
+window.addEventListener('DOMContentLoaded', init);
+async function init() {
+  if (!window.supabase) { $('#app').innerHTML = '<div class="login"><div class="login-card"><h1>تعذر التحميل</h1><p>لم تُحمَّل مكتبة الاتصال. تأكد من الإنترنت وأعد تحميل الصفحة.</p></div></div>'; return; }
+  sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && booted) { teardown(); showLogin(); } });
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data && data.session) await boot(data.session.user); else showLogin();
+  } catch (e) { showLogin(niceError(e)); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cur && booted) fetchOrders(true); });
+
+/* ============ تسجيل الدخول ============ */
+function showLogin(msg) {
+  document.title = 'لوحة المطعم'; setTheme(CFG.defaultColor);
+  $('#app').innerHTML = `
+  <div class="login"><form class="login-card" id="lf" autocomplete="on">
+    <h1>🍽️ لوحة المطعم</h1><p>سجّل الدخول لإدارة طلبات مطعمك</p>
+    <div class="field"><label>البريد الإلكتروني</label><input type="email" id="em" name="email" autocomplete="username" required dir="ltr" inputmode="email"></div>
+    <div class="field"><label>كلمة المرور</label><input type="password" id="pw" name="password" autocomplete="current-password" required dir="ltr"></div>
+    <div id="lerr">${msg ? `<div class="err">${esc(msg)}</div>` : ''}</div>
+    <button class="btn block" id="lbtn" type="submit" style="margin-top:16px">دخول</button>
+  </form></div>`;
+  $('#lf').addEventListener('submit', async ev => {
+    ev.preventDefault(); unlockAudio();
+    const btn = $('#lbtn'); btn.disabled = true; btn.textContent = 'جاري الدخول…';
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+      if (error) throw error;
+      await boot(data.user);
+    } catch (e) {
+      $('#lerr').innerHTML = `<div class="err">${esc(niceError(e))}</div>`;
+      btn.disabled = false; btn.textContent = 'دخول';
+    }
+  });
+}
+
+async function boot(user) {
+  me = user; booted = true;
+  $('#app').innerHTML = '<div class="spin">جاري تحميل بياناتك…</div>';
+  try {
+    const sa = await sb.rpc('is_super_admin');
+    isSuper = !sa.error && sa.data === true;
+    if (isSuper) {
+      const { data, error } = await sb.from('restaurants').select('id,name,slug,status').order('name');
+      if (error) throw error;
+      mems = (data || []).map(r => ({ ...r, role: 'owner' }));
+    } else {
+      const { data, error } = await sb.from('restaurant_members').select('role, restaurants(id,name,slug,status)').eq('user_id', me.id);
+      if (error) throw error;
+      mems = (data || []).map(m => ({ ...one(m.restaurants), role: m.role })).filter(m => m.id);
+    }
+  } catch (e) { return fatal(niceError(e)); }
+  if (!mems.length) return fatal(isSuper ? 'لا توجد مطاعم بعد.' : 'حسابك غير مرتبط بأي مطعم. تواصل مع إدارة المنصة.');
+  const last = ls.get('adm_rest', null);
+  await selectRestaurant((mems.find(m => m.id === last) || mems[0]).id);
+}
+function fatal(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="login-card"><h1>تعذر المتابعة</h1><p>${esc(msg)}</p><button class="btn block ghost" data-act="logout">تسجيل الخروج</button></div></div>`;
+}
+function teardown() {
+  booted = false;
+  if (channel) { try { sb.removeChannel(channel); } catch (_) {} channel = null; }
+  clearInterval(pollTimer); clearInterval(tickTimer); pollTimer = tickTimer = null;
+  me = cur = settings = null; orders = []; known = new Set(); live = false;
+}
+
+/* ============ اختيار المطعم ============ */
+async function selectRestaurant(id) {
+  cur = mems.find(m => m.id === id); if (!cur) return;
+  ls.set('adm_rest', id);
+  if (channel) { try { sb.removeChannel(channel); } catch (_) {} channel = null; }
+  clearInterval(pollTimer); clearInterval(tickTimer);
+  orders = []; known = new Set(); live = false; settings = null; filter = 'active'; tab = 'orders';
+  $('#app').innerHTML = '<div class="spin">جاري تحميل المطعم…</div>';
+  const { data, error } = await sb.from('restaurant_settings').select('*').eq('restaurant_id', id).maybeSingle();
+  if (error) return fatal(niceError(error));
+  settings = data || {};
+  setTheme(settings.brand_color);
+  document.title = cur.name + ' — لوحة المطعم';
+  await fetchOrders(false);
+  renderShell();
+  subscribe();
+  pollTimer = setInterval(() => fetchOrders(true), CFG.pollMs);
+  tickTimer = setInterval(() => { if (tab === 'orders' && !document.hidden) renderOrders(); }, 30000);
+}
+
+/* ============ الطلبات: جلب + مباشر ============ */
+async function fetchOrders(notify) {
+  if (!cur) return;
+  const rid = cur.id;
+  const { data, error } = await sb.from('orders').select('*').eq('restaurant_id', rid).order('created_at', { ascending: false }).limit(200);
+  if (rid !== (cur && cur.id)) return;
+  if (error) { if (notify) return; toast(niceError(error), 'bad'); return; }
+  const fresh = (data || []).filter(o => !known.has(o.id) && o.status === 'pending');
+  orders = data || [];
+  known = new Set(orders.map(o => o.id));
+  if (notify && fresh.length) announce(fresh.length);
+  if (booted && $('#main')) { renderOrders(); updateBadges(); }
+}
+function subscribe() {
+  const rid = cur.id;
+  channel = sb.channel('orders-' + rid)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'restaurant_id=eq.' + rid }, p => {
+      if (!cur || cur.id !== rid) return;
+      if (p.eventType === 'INSERT') {
+        if (!known.has(p.new.id)) { known.add(p.new.id); orders.unshift(p.new); announce(1); }
+      } else if (p.eventType === 'UPDATE') {
+        const i = orders.findIndex(o => o.id === p.new.id);
+        if (i >= 0) orders[i] = p.new; else { orders.unshift(p.new); known.add(p.new.id); }
+      } else if (p.eventType === 'DELETE') {
+        const id = p.old && p.old.id; orders = orders.filter(o => o.id !== id);
+      }
+      renderOrders(); updateBadges();
+    })
+    .subscribe(st => { live = st === 'SUBSCRIBED'; const d = $('#livedot'); if (d) { d.classList.toggle('on', live); d.title = live ? 'اتصال مباشر' : 'غير متصل مباشرة (تحديث كل 20 ثانية)'; } });
+}
+function announce(n) {
+  beep();
+  toast(n === 1 ? '🔔 وصل طلب جديد!' : `🔔 وصل ${n} طلبات جديدة!`, 'new');
+}
+const pendingCount = () => orders.filter(o => o.status === 'pending').length;
+function updateBadges() {
+  const n = pendingCount();
+  document.title = (n ? `(${n}) ` : '') + (cur ? cur.name : '') + ' — لوحة المطعم';
+  const c = $('#navcnt'); if (c) { c.textContent = n; c.classList.toggle('hidden', !n); }
+}
+
+/* ============ الهيكل ============ */
+function renderShell() {
+  const multi = mems.length > 1;
+  $('#app').innerHTML = `
+  <header class="top"><div class="top-in">
+    <div class="rname"><span class="dot ${live ? 'on' : ''}" id="livedot" title="اتصال مباشر"></span>
+      ${multi ? `<select id="rsel">${mems.map(m => `<option value="${esc(m.id)}" ${m.id === cur.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<b>${esc(cur.name)}</b>`}
+      <span class="role-tag">${isSuper ? 'سوبر أدمن' : esc(ROLE_LBL[cur.role] || '')}</span></div>
+    <button class="icon-btn ${soundOn ? '' : 'off'}" id="sndbtn" data-act="sound" title="صوت التنبيه">${soundOn ? '🔔' : '🔕'}</button>
+    <button class="icon-btn" data-act="logout" title="تسجيل الخروج">⎋</button>
+  </div></header>
+  <div id="openbar"></div>
+  <main id="main"></main>
+  <nav class="nav">
+    <button data-act="tab" data-tab="orders" id="nav-orders"><span>🧾</span>الطلبات<i class="cnt hidden" id="navcnt">0</i></button>
+    ${canManage() ? `<button data-act="tab" data-tab="settings" id="nav-settings"><span>⚙️</span>الإعدادات</button>` : ''}
+  </nav>`;
+  const rs = $('#rsel'); if (rs) rs.addEventListener('change', () => selectRestaurant(rs.value));
+  renderOpenBar(); renderTab(); updateBadges();
+}
+function renderOpenBar() {
+  const el = $('#openbar'); if (!el) return;
+  const open = settings && settings.is_open !== false;
+  const susp = cur.status === 'suspended';
+  el.innerHTML = susp
+    ? `<div class="openbar closed"><div class="openbar-in"><span>⛔ هذا المطعم موقوف من إدارة المنصة ولا يظهر للزبائن</span></div></div>`
+    : `<div class="openbar ${open ? '' : 'closed'}"><div class="openbar-in"><span>${open ? '🟢 المطعم مفتوح — يستقبل الطلبات' : '🔴 المطعم مغلق — الزبائن لا يستطيعون الطلب'}</span>
+       ${canManage() ? `<button data-act="toggle-open">${open ? 'إغلاق' : 'فتح'}</button>` : ''}</div></div>`;
+}
+function renderTab() {
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'settings' && canManage()) renderSettings(); else { tab = 'orders'; document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'orders')); renderOrders(); }
+}
+
+/* ============ صفحة الطلبات ============ */
+function ago(iso) {
+  const d = new Date(iso); if (isNaN(d)) return { t: '', late: false };
+  const m = Math.floor((Date.now() - d) / 60000);
+  let t;
+  if (m < 1) t = 'الآن'; else if (m < 60) t = `منذ ${m} د`;
+  else if (m < 1440) t = `منذ ${Math.floor(m / 60)} س ${m % 60} د`;
+  else { const p = n => String(n).padStart(2, '0'); t = `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+  return { t, mins: m };
+}
+function filtered() {
+  const act = orders.filter(o => isActive(o.status)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const fin = orders.filter(o => !isActive(o.status)).slice(0, 60);
+  if (filter === 'active') return act;
+  if (filter === 'done') return fin;
+  return act.filter(o => o.status === filter);
+}
+function renderOrders() {
+  const main = $('#main'); if (!main || tab !== 'orders') return;
+  const cnt = s => orders.filter(o => o.status === s).length;
+  const chips = [
+    ['active', 'النشطة', orders.filter(o => isActive(o.status)).length],
+    ['pending', 'جديدة', cnt('pending')],
+    ['preparing', 'قيد التحضير', cnt('preparing')],
+    ['dispatched', 'في الطريق', cnt('dispatched')],
+    ['done', 'المنتهية', Math.min(60, orders.filter(o => !isActive(o.status)).length)]
+  ];
+  const list = filtered();
+  const y = window.scrollY;
+  main.innerHTML = `
+    <div class="chips">${chips.map(c => `<button class="chip ${filter === c[0] ? 'on' : ''}" data-act="filter" data-f="${c[0]}">${c[1]}<b>${c[2]}</b></button>`).join('')}</div>
+    ${!canAct() ? '<div class="note-box" style="margin:0 0 12px">حسابك للاطلاع فقط، ولا يمكنك تغيير حالة الطلبات.</div>' : ''}
+    ${list.length ? `<div class="ogrid">${list.map(orderCard).join('')}</div>` : `<div class="empty"><span>${filter === 'done' ? '📭' : '☕'}</span>${filter === 'done' ? 'لا توجد طلبات منتهية بعد' : 'لا توجد طلبات الآن. سيصدر صوت عند وصول طلب جديد.'}</div>`}`;
+  window.scrollTo(0, y);
+}
+function destHtml(o) {
+  const d = String(o.destination || '');
+  const m = d.match(/https:\/\/maps\.google\.com\/\?q=-?[0-9.]+,-?[0-9.]+/);
+  if (!m) return esc(d);
+  return esc(d.replace(m[0], '').replace(/\s*—\s*$/, '').replace(/\s*—\s*—/, ' —').trim()) + ` <a href="${esc(m[0])}" target="_blank" rel="noopener">📍 افتح الخريطة</a>`;
+}
+function orderCard(o) {
+  const a = ago(o.created_at);
+  const late = o.status === 'pending' && a.mins >= 10;
+  const items = Array.isArray(o.items) ? o.items : [];
+  const phone = String(o.customer_phone || '');
+  const lines = items.map(it => `<li><span class="q">${esc(it.qty)}×</span><b>${esc(it.name)}</b>${it.sizeLabel ? ` <small>(${esc(it.sizeLabel)})</small>` : ''}${it.kind === 'promo' ? ' <small>🔥 عرض</small>' : ''}${it.note ? `<em>📝 ${esc(it.note)}</em>` : ''}</li>`).join('');
+  let acts = '';
+  if (canAct() && isActive(o.status)) {
+    const nx = NEXT[o.status];
+    const label = o.status === 'pending' ? '▶ بدء التحضير' : o.status === 'preparing' ? DISPATCH_LABEL[o.order_type] || 'تم الإرسال' : '✔ تم التسليم';
+    acts = `<div class="acts"><button class="btn ${o.status === 'dispatched' ? 'green' : ''}" data-act="status" data-id="${esc(o.id)}" data-to="${nx}">${label}</button>
+      <button class="btn danger" data-act="cancel" data-id="${esc(o.id)}">إلغاء</button></div>`;
+  }
+  return `<article class="oc st-${esc(o.status)}">
+    <div class="oc-top"><span class="num">${esc(o.order_number)}</span><span class="st">${esc(STATUS[o.status] || o.status)}</span><span class="ago ${late ? 'late' : ''}">${esc(a.t)}</span></div>
+    <div class="cust"><span>👤 ${esc(o.customer_name || 'زبون')}</span>${phone ? `<a href="tel:${esc(phone)}">📞 ${esc(phone)}</a>` : ''}</div>
+    <div class="where"><b>${esc(TYPES[o.order_type] || o.order_type)}</b>${destHtml(o)}</div>
+    <ul class="lines">${lines}</ul>
+    ${o.note ? `<div class="onote">💬 ${esc(o.note)}</div>` : ''}
+    <div class="sum"><span>${o.order_type === 'delivery' ? `<small>أصناف ${fmt(o.subtotal_sdg)} + توصيل ${fmt(o.delivery_fee_sdg)}</small>` : '<small>المجموع</small>'}</span><span class="t">${fmt(o.total_sdg)}</span></div>
+    ${o.rating ? `<div class="rate"><span class="s">${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</span> ${esc(o.review || '')}</div>` : ''}
+    ${acts}
+  </article>`;
+}
+async function setStatus(id, to, btn) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  if (btn) btn.disabled = true;
+  const { data, error } = await sb.from('orders').update({ status: to }).eq('id', id).select('id,status');
+  if (error || !data || !data.length) {
+    toast(error ? niceError(error) : 'لم يتم التحديث. ليس لديك صلاحية أو أن الطلب تغيّر.', 'bad');
+    if (btn) btn.disabled = false; return;
+  }
+  o.status = data[0].status;
+  renderOrders(); updateBadges();
+}
+
+/* ============ الإعدادات ============ */
+function renderSettings() {
+  const main = $('#main'); if (!main) return;
+  const s = settings || {};
+  const v = k => esc(s[k] == null ? '' : s[k]);
+  main.innerHTML = `
+  <form id="sf" autocomplete="off">
+    <div class="panel"><h3>حالة المطعم</h3><p>عند الإغلاق لا يستطيع الزبائن إرسال طلبات.</p>
+      <label class="switch"><span><b>المطعم مفتوح الآن</b></span><input type="checkbox" id="f_open" ${s.is_open !== false ? 'checked' : ''} style="width:24px;height:24px"></label>
+      <div class="field"><label>ساعات العمل (نص يظهر للزبائن)</label><input id="f_hours" value="${v('working_hours')}" maxlength="80" placeholder="مثال: من 12 ظهراً حتى 12 منتصف الليل"></div>
+    </div>
+    <div class="panel"><h3>عن المطعم</h3>
+      <div class="field"><label>وصف قصير</label><textarea id="f_desc" rows="2" maxlength="200">${v('description')}</textarea></div>
+      <div class="field"><label>لون المطعم</label><div class="colorrow"><input type="color" id="f_color" value="${/^#[0-9a-fA-F]{6}$/.test(s.brand_color || '') ? esc(s.brand_color) : CFG.defaultColor}"><small style="margin:0">يصبغ صفحة مطعمك عند الزبائن</small></div></div>
+    </div>
+    <div class="panel"><h3>التواصل والعنوان</h3>
+      <div class="field"><label>رقم واتساب المطعم</label><input id="f_wa" dir="ltr" inputmode="tel" value="${v('whatsapp_number')}" placeholder="2499XXXXXXXX"><small>بصيغة دولية بدون + أو أصفار: مثال 249912345678. يستقبل عليه المطعم تفاصيل الطلب.</small></div>
+      <div class="field"><label>رقم الهاتف</label><input id="f_phone" dir="ltr" inputmode="tel" value="${v('phone_number')}"></div>
+      <div class="field"><label>العنوان</label><input id="f_addr" value="${v('address')}" maxlength="150"></div>
+    </div>
+    <div class="panel"><h3>موقع المطعم والتوصيل</h3><p>موقع المطعم ضروري لحساب التوصيل عبر GPS.</p>
+      <div class="two">
+        <div class="field"><label>خط العرض (lat)</label><input id="f_lat" dir="ltr" inputmode="decimal" value="${v('lat')}"></div>
+        <div class="field"><label>خط الطول (lng)</label><input id="f_lng" dir="ltr" inputmode="decimal" value="${v('lng')}"></div>
+      </div>
+      <button type="button" class="btn ghost sm" data-act="geo" style="margin-top:10px">📍 استخدم موقعي الحالي (وأنت داخل المطعم)</button>
+      <div class="two" style="margin-top:6px">
+        <div class="field"><label>رسوم التوصيل الأساسية (SDG)</label><input id="f_base" dir="ltr" inputmode="decimal" value="${v('base_delivery_sdg')}"></div>
+        <div class="field"><label>كم مشمول بالرسوم الأساسية</label><input id="f_km" dir="ltr" inputmode="decimal" value="${v('base_km_included')}"></div>
+      </div>
+      <div class="field"><label>سعر كل كيلومتر إضافي (SDG)</label><input id="f_per" dir="ltr" inputmode="decimal" value="${v('per_km_rate_sdg')}"><small>الرسوم = الأساسية + (المسافة − الكيلومترات المشمولة) × هذا السعر.</small></div>
+    </div>
+    <div id="serr"></div>
+    <div class="savebar"><button class="btn block" id="sbtn" type="submit">💾 حفظ الإعدادات</button></div>
+  </form>`;
+  $('#sf').addEventListener('submit', saveSettings);
+}
+function numOrNull(t) { t = String(t).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if (t === '') return null; const n = Number(t); return isFinite(n) ? n : NaN; }
+async function saveSettings(ev) {
+  ev.preventDefault();
+  const err = m => { $('#serr').innerHTML = m ? `<div class="err">${esc(m)}</div>` : ''; if (m) $('#serr').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  err('');
+  const lat = numOrNull($('#f_lat').value), lng = numOrNull($('#f_lng').value);
+  const base = numOrNull($('#f_base').value), km = numOrNull($('#f_km').value), per = numOrNull($('#f_per').value);
+  if ([lat, lng, base, km, per].some(x => Number.isNaN(x))) return err('تأكد أن حقول الأرقام تحتوي أرقاماً فقط.');
+  if ((lat === null) !== (lng === null)) return err('أدخل خطي العرض والطول معاً أو اتركهما فارغين.');
+  if (lat !== null && (lat < -90 || lat > 90 || lng < -180 || lng > 180)) return err('إحداثيات الموقع غير صحيحة.');
+  if ([base, km, per].some(x => x !== null && x < 0)) return err('لا يمكن أن تكون الرسوم أو المسافات سالبة.');
+  let wa = $('#f_wa').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^00/, '');
+  if (wa && (wa.length < 9 || wa.length > 15)) return err('رقم واتساب غير صحيح. استخدم الصيغة الدولية مثل 249912345678.');
+  const payload = {
+    is_open: $('#f_open').checked, working_hours: $('#f_hours').value.trim(), description: $('#f_desc').value.trim(),
+    brand_color: $('#f_color').value, whatsapp_number: wa, phone_number: $('#f_phone').value.trim(), address: $('#f_addr').value.trim(),
+    lat, lng, base_delivery_sdg: base == null ? 0 : base, base_km_included: km == null ? 3 : km, per_km_rate_sdg: per == null ? 0 : per
+  };
+  const b = $('#sbtn'); b.disabled = true; b.textContent = 'جاري الحفظ…';
+  const { data, error } = await sb.from('restaurant_settings').update(payload).eq('restaurant_id', cur.id).select('*');
+  b.disabled = false; b.textContent = '💾 حفظ الإعدادات';
+  if (error || !data || !data.length) return err(error ? niceError(error) : 'لم يُحفظ شيء. قد لا تملك صلاحية التعديل.');
+  settings = data[0]; setTheme(settings.brand_color); renderOpenBar(); renderSettings();
+  toast('✅ تم حفظ الإعدادات');
+}
+async function toggleOpen(btn) {
+  if (!canManage() || !settings) return;
+  btn.disabled = true;
+  const next = settings.is_open === false;
+  const { data, error } = await sb.from('restaurant_settings').update({ is_open: next }).eq('restaurant_id', cur.id).select('*');
+  if (error || !data || !data.length) { btn.disabled = false; return toast(error ? niceError(error) : 'تعذر التغيير', 'bad'); }
+  settings = data[0]; renderOpenBar(); toast(next ? '🟢 تم فتح المطعم' : '🔴 تم إغلاق المطعم');
+}
+function useGeo() {
+  if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع', 'bad');
+  toast('جاري تحديد موقعك…');
+  navigator.geolocation.getCurrentPosition(p => {
+    $('#f_lat').value = p.coords.latitude.toFixed(6); $('#f_lng').value = p.coords.longitude.toFixed(6);
+    toast('✅ تم التقاط الموقع. اضغط حفظ.');
+  }, () => toast('تعذر تحديد الموقع. اسمح للمتصفح بالوصول للموقع.', 'bad'), { enableHighAccuracy: true, timeout: 15000 });
+}
+
+/* ============ الأحداث ============ */
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act;
+  if (act === 'tab') { tab = t.dataset.tab; renderTab(); window.scrollTo(0, 0); }
+  else if (act === 'filter') { filter = t.dataset.f; renderOrders(); }
+  else if (act === 'status') setStatus(t.dataset.id, t.dataset.to, t);
+  else if (act === 'cancel') { if (confirm('هل تريد إلغاء هذا الطلب؟ لا يمكن التراجع.')) setStatus(t.dataset.id, 'cancelled', t); }
+  else if (act === 'toggle-open') toggleOpen(t);
+  else if (act === 'geo') useGeo();
+  else if (act === 'sound') { soundOn = !soundOn; ls.set('adm_sound', soundOn); t.textContent = soundOn ? '🔔' : '🔕'; t.classList.toggle('off', !soundOn); if (soundOn) { unlockAudio(); beep(); } }
+  else if (act === 'logout') { try { await sb.auth.signOut(); } catch (_) {} if (booted) { teardown(); } showLogin(); }
+});
+</script>
+</body>
+</html>
