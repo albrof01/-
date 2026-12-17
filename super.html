@@ -67,6 +67,11 @@ main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
 .mem span{flex:1;min-width:0;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .mem select{padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:#fff}
 .hint{background:#fff7e0;color:#7a5b00;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{padding:8px 16px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:14px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}@media(min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:700}.kpi b{font-size:21px;font-weight:800}.kpi i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.brow{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13.5px}.bl{width:30%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:12px;background:#f3efea;border-radius:99px;overflow:hidden}.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}.bv{min-width:70px;text-align:left;font-weight:800;direction:ltr}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}.chip{flex:none;padding:8px 15px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .toasts{position:fixed;top:72px;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;max-width:90vw}
 .toast.bad{background:#b03a2e}
@@ -96,7 +101,7 @@ function niceError(e) {
   if (/row-level security|permission denied/i.test(m)) return 'ليس لديك صلاحية لهذا الإجراء.';
   return m || 'حدث خطأ غير متوقع';
 }
-let sb, rests = [];
+let sb, rests = [], view = 'rests', range = '7';
 const base = () => location.href.replace(/[^/]*$/, '').split('#')[0];
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -141,9 +146,37 @@ function render() {
   <header class="top"><div class="top-in"><b>👑 إدارة المنصة <small>(${rests.length} مطعم)</small></b>
     <button class="icon-btn" data-act="logout">خروج</button></div></header>
   <main>
-    <div class="bar"><h2>المطاعم</h2><button class="btn" data-act="add">＋ إضافة مطعم</button></div>
-    <div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>
+    <div class="tabs"><button class="${view === 'rests' ? 'on' : ''}" data-act="view" data-v="rests">🍽️ المطاعم</button><button class="${view === 'reports' ? 'on' : ''}" data-act="view" data-v="reports">📊 تقارير المنصة</button></div>
+    <div id="vbody"></div>
   </main>`;
+  if (view === 'reports') return renderReports();
+  $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2><button class="btn" data-act="add">＋ إضافة مطعم</button></div>
+    <div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>`;
+}
+function rangeStart(r) { const d = new Date(); d.setHours(0, 0, 0, 0); if (r === 'today') return d; if (r === '7') { d.setDate(d.getDate() - 6); return d; } if (r === '30') { d.setDate(d.getDate() - 29); return d; } return null; }
+async function renderReports() {
+  const box = $('#vbody'); box.innerHTML = '<div class="spin">جاري إعداد التقرير…</div>';
+  const from = rangeStart(range);
+  let q = sb.from('orders').select('restaurant_id,status,total_sdg,delivery_fee_sdg,rating,created_at').order('created_at', { ascending: false }).limit(5000);
+  if (from) q = q.gte('created_at', from.toISOString());
+  const { data, error } = await q;
+  if (view !== 'reports') return;
+  if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  const rows = data || [], K = n => Math.round(n).toLocaleString('en-US');
+  const per = {}; rests.forEach(r => per[r.id] = { name: r.name, sales: 0, n: 0, c: 0, rs: 0, rn: 0 });
+  rows.forEach(o => { const p = per[o.restaurant_id]; if (!p) return; if (o.status === 'cancelled') p.c++; else { p.n++; p.sales += Number(o.total_sdg || 0); } if (o.rating) { p.rs += o.rating; p.rn++; } });
+  const list = Object.values(per).sort((a, b) => b.sales - a.sales);
+  const sales = list.reduce((s, p) => s + p.sales, 0), n = list.reduce((s, p) => s + p.n, 0), c = list.reduce((s, p) => s + p.c, 0);
+  const rn = list.reduce((s, p) => s + p.rn, 0), rs = list.reduce((s, p) => s + p.rs, 0);
+  const mx = Math.max(1, ...list.map(p => p.sales));
+  const R = [['today', 'اليوم'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوماً'], ['all', 'الكل']];
+  box.innerHTML = `<div class="chips">${R.map(r => `<button class="chip ${range === r[0] ? 'on' : ''}" data-act="range" data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
+    <div class="kpis"><div class="kpi"><small>مبيعات المنصة</small><b>${K(sales)}</b><i>SDG</i></div><div class="kpi"><small>عدد الطلبات</small><b>${n}</b><i>${c} ملغاة</i></div>
+    <div class="kpi"><small>متوسط الطلب</small><b>${K(n ? sales / n : 0)}</b><i>SDG</i></div><div class="kpi"><small>⭐ متوسط التقييم</small><b>${rn ? (rs / rn).toFixed(1) : '—'}</b><i>${rn} تقييم</i></div></div>
+    <div class="card"><h3 style="margin:0 0 6px;font-size:17px">المبيعات حسب المطعم</h3>
+    ${list.map(p => `<div class="brow"><span class="bl">${esc(p.name)}</span><div class="bt"><i style="width:${Math.max(p.sales ? 3 : 0, p.sales / mx * 100)}%"></i></div><span class="bv">${K(p.sales)}</span></div><div style="font-size:12px;color:var(--muted);margin:-4px 0 6px">${p.n} طلب${p.rn ? ' — ⭐ ' + (p.rs / p.rn).toFixed(1) : ''}</div>`).join('') || '<div class="sub">لا توجد بيانات</div>'}</div>
+    ${rows.length >= 5000 ? '<div class="hint">يعرض التقرير أحدث 5000 طلب فقط.</div>' : ''}
+    <p class="sub" style="text-align:center;margin-top:12px">المبيعات لا تشمل الطلبات الملغاة.</p>`;
 }
 function card(r) {
   const site = `${base()}index.html#/r/${r.slug}`;
@@ -209,7 +242,28 @@ async function teamSheet(id) {
       <div class="field"><label>بريد الحساب</label><input id="te" type="email" required dir="ltr" placeholder="owner@example.com"></div>
       <div class="field"><label>الدور</label><select id="tr"><option value="owner">مالك (كل شيء)</option><option value="manager">مدير (منيو وطلبات وإعدادات)</option><option value="staff">موظف (حالة الطلبات فقط)</option><option value="accountant">محاسب (اطلاع فقط)</option></select></div>
       <div id="terr"></div><button class="btn block" id="tbtn" style="margin-top:14px">إضافة</button>
-      <div class="hint">الحساب يجب أن يكون منشأً مسبقاً في Supabase: Authentication ← Users ← Add user (مع Auto Confirm). ثم أضفه هنا بنفس البريد.</div></form>`;
+      <div class="hint">هذه الإضافة لحساب موجود مسبقاً. لا حساب بعد؟ أنشئه من النموذج التالي.</div></form>
+    <form id="nf" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0;font-size:16px">إنشاء حساب جديد وإضافته</h3>
+      <div class="field"><label>البريد</label><input id="ne" type="email" required dir="ltr" placeholder="newowner@example.com"></div>
+      <div class="field"><label>كلمة مرور مؤقتة (8 أحرف فأكثر)</label><input id="np" type="text" required minlength="8" dir="ltr" autocomplete="off"></div>
+      <div class="field"><label>الدور</label><select id="nr"><option value="owner">مالك (كل شيء)</option><option value="manager">مدير</option><option value="staff">موظف</option><option value="accountant">محاسب</option></select></div>
+      <div id="nerr"></div><button class="btn block" id="nbtn" style="margin-top:14px">إنشاء وإضافة</button>
+      <div class="hint">سلّم البريد وكلمة المرور لصاحب الحساب. إن كان تأكيد البريد مفعّلاً في Supabase فلن يستطيع الدخول قبل تأكيده، ويمكنك إيقافه من Authentication ← Providers ← Email ← Confirm email.</div></form>`;
+  $('#nf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#nbtn'), email = $('#ne').value.trim(), pw = $('#np').value;
+    const show = m => { $('#nerr').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    if (pw.length < 8) return show('كلمة المرور 8 أحرف على الأقل.');
+    b.disabled = true; b.textContent = 'جاري الإنشاء…';
+    try {
+      const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const su = await tmp.auth.signUp({ email, password: pw });
+      if (su.error && !/already registered/i.test(su.error.message)) throw su.error;
+      const existed = !su.error && su.data.user && Array.isArray(su.data.user.identities) && su.data.user.identities.length === 0;
+      const { error } = await sb.rpc('team_add_member', { p_restaurant: id, p_email: email, p_role: $('#nr').value });
+      if (error) throw error;
+      toast(su.error || existed ? '✅ الحساب موجود مسبقاً، تمت إضافته للفريق (كلمة المرور لم تتغير)' : '✅ تم إنشاء الحساب وإضافته'); teamSheet(id);
+    } catch (e) { b.disabled = false; b.textContent = 'إنشاء وإضافة'; show(niceError(e)); }
+  });
   $('#tf').addEventListener('submit', async ev => {
     ev.preventDefault(); const b = $('#tbtn'); b.disabled = true;
     const { error } = await sb.rpc('team_add_member', { p_restaurant: id, p_email: $('#te').value.trim(), p_role: $('#tr').value });
@@ -222,6 +276,8 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, r = rests.find(x => x.id === t.dataset.id);
   if (a === 'logout') { try { await sb.auth.signOut(); } catch (_) {} showLogin(); }
+  else if (a === 'view') { view = t.dataset.v; render(); }
+  else if (a === 'range') { range = t.dataset.r; renderReports(); }
   else if (a === 'add') restForm(null);
   else if (a === 'edit' && r) restForm(r);
   else if (a === 'team') teamSheet(t.dataset.id);
