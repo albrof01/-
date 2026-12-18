@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="author" content="Mohamed Saadabi">
 <title>إدارة المنصة</title>
 <meta name="theme-color" content="#1c1917">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <style>
 :root{--brand:#D93A2B;--ink:#1c1917;--muted:#78716c;--bg:#f6f2ee;--line:#e7dfd7;--green:#2f8f4e;--red:#c0392b;--radius:16px}
@@ -72,6 +74,7 @@ main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:700}.kpi b{font-size:21px;font-weight:800}.kpi i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
 .brow{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13.5px}.bl{width:30%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:12px;background:#f3efea;border-radius:99px;overflow:hidden}.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}.bv{min-width:70px;text-align:left;font-weight:800;direction:ltr}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}.chip{flex:none;padding:8px 15px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pfoot{text-align:center;padding:8px 16px 30px}
 .toasts{position:fixed;top:72px;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;max-width:90vw}
 .toast.bad{background:#b03a2e}
@@ -148,7 +151,9 @@ function render() {
   <main>
     <div class="tabs"><button class="${view === 'rests' ? 'on' : ''}" data-act="view" data-v="rests">🍽️ المطاعم</button><button class="${view === 'reports' ? 'on' : ''}" data-act="view" data-v="reports">📊 تقارير المنصة</button></div>
     <div id="vbody"></div>
-  </main>`;
+  </main>
+  <div class="pfoot">${window.platformFooterHTML ? platformFooterHTML('ar') : ''}</div>`;
+  { const st = document.getElementById('pfst') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pfst' })); st.textContent = window.PFOOT_CSS || ''; }
   if (view === 'reports') return renderReports();
   $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2><button class="btn" data-act="add">＋ إضافة مطعم</button></div>
     <div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>`;
