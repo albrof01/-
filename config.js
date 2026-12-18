@@ -9,7 +9,7 @@ window.PLATFORM = {
     whatsapp: '249127004555',   // رقم واتساب بالصيغة الدولية بدون + مثل: 249127004555
     phone: '',      // رقم الاتصال مثل: +249912345678
     email: '',      // مثل: name@example.com
-    telegram: '@albrof0',   // اسم المستخدم بدون @ مثل: mohamed_saadabi
+    telegram: 'albrof0',   // اسم المستخدم بدون @ مثل: mohamed_saadabi
     facebook: '',   // رابط كامل مثل: https://facebook.com/...
     instagram: ''   // رابط كامل مثل: https://instagram.com/...
   }
