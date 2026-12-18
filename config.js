@@ -6,7 +6,7 @@ window.PLATFORM = {
   owner: 'Mohamed Saadabi',
   year: 2026,
   contacts: {
-    whatsapp: '',   // رقم واتساب بالصيغة الدولية بدون + مثل: 249912345678
+    whatsapp: '',   // رقم واتساب بالصيغة الدولية بدون + مثل: 249127004555
     phone: '',      // رقم الاتصال مثل: +249912345678
     email: '',      // مثل: name@example.com
     telegram: '',   // اسم المستخدم بدون @ مثل: mohamed_saadabi
