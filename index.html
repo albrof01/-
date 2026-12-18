@@ -473,11 +473,11 @@ function cartBody() {
     ${form.type === 'delivery' ? `
       <div class="field"><label>الحي</label><select ${form.gps ? 'disabled' : ''} onchange="form.zone=this.value;updateCartTotals()"><option value="">اختر الحي…</option>${zones.map(z => `<option value="${esc(z.id)}" ${form.zone === z.id ? 'selected' : ''}>${esc(z.name)} — ${fmt(z.fee_sdg)}</option>`).join('')}</select></div>
       <div style="margin-top:8px">${form.gps ? `<span class="tag open">📍 تم تحديد موقعك</span> <button class="btn sm ghost" onclick="clearGps()">إلغاء الموقع</button>` : `<button class="btn sm soft" onclick="useGps()">📍 استخدم موقعي بدلاً من الحي</button>`}</div>
-      <div class="field"><label>وصف العنوان (قرب مَعلم، رقم المنزل…)</label><input maxlength="200" value="${esc(form.addr)}" oninput="form.addr=this.value"></div>` : ''}
-    ${form.type === 'dine_in' ? `<div class="field"><label>رقم الطاولة</label><input maxlength="20" value="${esc(form.table)}" oninput="form.table=this.value"></div>` : ''}
-    <div class="field"><label>الاسم</label><input maxlength="80" autocomplete="name" value="${esc(form.name)}" oninput="form.name=this.value"></div>
+      <div class="field"><label>وصف العنوان (قرب مَعلم، رقم المنزل…)</label><input maxlength="200" value="${esc(form.addr)}" oninput="form.addr=this.value" onchange="form.addr=this.value" data-f="addr"></div>` : ''}
+    ${form.type === 'dine_in' ? `<div class="field"><label>رقم الطاولة</label><input maxlength="20" autocomplete="off" inputmode="text" value="${esc(form.table)}" oninput="form.table=this.value" onchange="form.table=this.value" data-f="table"></div>` : ''}
+    <div class="field"><label>الاسم</label><input maxlength="80" autocomplete="name" value="${esc(form.name)}" oninput="form.name=this.value" onchange="form.name=this.value" data-f="name"></div>
     <div class="field"><label>رقم الهاتف *</label><input type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="09XXXXXXXX" value="${esc(form.phone)}" oninput="form.phone=this.value"></div>
-    <div class="field"><label>ملاحظات على الطلب (اختياري)</label><textarea rows="2" maxlength="500" oninput="form.note=this.value">${esc(form.note)}</textarea></div>
+    <div class="field"><label>ملاحظات على الطلب (اختياري)</label><textarea rows="2" maxlength="500" oninput="form.note=this.value" onchange="form.note=this.value" data-f="note">${esc(form.note)}</textarea></div>
     <div id="cart-totals" style="margin-top:14px"></div><div id="cart-err"></div>`;
 }
 function cartFoot() { return `<button class="btn block" id="send-btn" onclick="sendOrder()">إرسال الطلب</button>`; }
@@ -518,6 +518,9 @@ async function sendOrder() {
   $('#cart-err').innerHTML = '';
   if (cur.s.is_open === false) return err('المطعم مغلق حالياً');
   // اقرأ الرقم من الحقل نفسه (الإكمال التلقائي قد لا يُبلغ الصفحة) ثم حوّل الأرقام العربية إلى إنجليزية
+  // اقرأ كل الحقول من الشاشة نفسها (الإكمال التلقائي ولوحات المفاتيح قد لا تُبلغ الصفحة)
+  document.querySelectorAll('[data-f]').forEach(el => { form[el.dataset.f] = el.value; });
+  form.table = String(form.table || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
   const telEl = document.querySelector('input[type="tel"]');
   if (telEl) form.phone = telEl.value;
   form.phone = normPhone(form.phone);
