@@ -171,6 +171,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 16px 6px
 html[dir=ltr] .cb.me{align-self:flex-end}html[dir=ltr] .cb.them{align-self:flex-start}
 html[dir=ltr] .cb.me .cbb{border-end-start-radius:16px;border-end-end-radius:4px}html[dir=ltr] .cb.them .cbb{border-end-end-radius:16px;border-end-start-radius:4px}
 .skeleton{height:200px;border-radius:var(--radius);background:linear-gradient(90deg,#f0ebe5,#faf7f4,#f0ebe5);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+.cp-row{display:flex;gap:8px}.cp-row input{flex:1}
+.cp-on{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ecfdf5;border-radius:12px;padding:9px 12px}
+.sum.disc{color:#15803d}
 </style>
 </head>
 <body>
@@ -247,6 +250,7 @@ function fmtTime(iso) {
 /* ============ الحالة ============ */
 let cur = null;          // المطعم الحالي { r, s, cats, items, zones, promos }
 let lines = [];          // سلة المطعم الحالي
+let coupon = null;       // كود الخصم المطبّق على السلة
 let form = { type: 'pickup', zone: '', gps: null, name: '', phone: '', table: '', note: '', addr: '' };
 let myOrders = [];       // نتائج track_orders
 let pollTimer = null;
@@ -335,6 +339,7 @@ async function showRestaurant(slug) {
   syncCartWithMenu();
   const saved = ls.get('cust_info', {});
   form = { type: 'pickup', zone: '', gps: null, name: saved.name || '', phone: saved.phone || '', table: '', note: '', addr: '' };
+  coupon = null;
   renderRestaurant();
   track('view_restaurant', slug);
 }
@@ -497,15 +502,48 @@ function cartBody() {
     <div class="field"><label>الاسم</label><input maxlength="80" autocomplete="name" value="${esc(form.name)}" oninput="form.name=this.value" onchange="form.name=this.value" data-f="name"></div>
     <div class="field"><label>رقم الهاتف *</label><input type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="09XXXXXXXX" value="${esc(form.phone)}" oninput="form.phone=this.value"></div>
     <div class="field"><label>ملاحظات على الطلب (اختياري)</label><textarea rows="2" maxlength="500" oninput="form.note=this.value" onchange="form.note=this.value" data-f="note">${esc(form.note)}</textarea></div>
+    <div class="field"><label>كود الخصم (اختياري)</label>
+      ${coupon ? `<div class="cp-on"><span>🎟️ <b dir="ltr">${esc(coupon.code)}</b> مُطبَّق</span><button class="btn sm ghost" onclick="removeCoupon()">إزالة</button></div>`
+        : `<div class="cp-row"><input id="cp-in" dir="ltr" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="WELCOME10"><button class="btn sm soft" onclick="applyCoupon()">تطبيق</button></div>`}
+      <div id="cp-msg"></div></div>
     <div id="cart-totals" style="margin-top:14px"></div><div id="cart-err"></div>`;
 }
 function cartFoot() { return `<button class="btn block" id="send-btn" onclick="sendOrder()">إرسال الطلب</button>`; }
+function couponCalc(sub, fee) {
+  if (!coupon) return { d: 0, msg: '' };
+  if (sub < Number(coupon.min_order_sdg || 0)) return { d: 0, msg: `الحد الأدنى للطلب لهذا الكود ${fmt(coupon.min_order_sdg)}` };
+  if (coupon.kind === 'free_delivery') {
+    if (form.type !== 'delivery') return { d: 0, msg: 'هذا الكود للتوصيل فقط' };
+    return fee == null ? { d: 0, msg: 'يُطبَّق التوصيل المجاني بعد اختيار الحي أو الموقع' } : { d: fee, msg: '' };
+  }
+  let d = coupon.kind === 'percent' ? Math.round(sub * Number(coupon.value) / 100) : Number(coupon.value);
+  if (coupon.kind === 'percent' && coupon.max_discount_sdg != null) d = Math.min(d, Number(coupon.max_discount_sdg));
+  return { d: Math.max(0, Math.min(d, sub)), msg: '' };
+}
+async function applyCoupon() {
+  const inp = $('#cp-in'), msg = $('#cp-msg'); if (!inp || !msg) return;
+  const code = inp.value.trim().toUpperCase();
+  if (!code) { msg.innerHTML = '<div class="err">اكتب كود الخصم أولاً</div>'; return; }
+  const tel = document.querySelector('input[type="tel"]');
+  msg.innerHTML = '<div class="hint">جاري التحقق…</div>';
+  try {
+    const { data, error } = await db().rpc('check_coupon', {
+      p_slug: cur.r.slug, p_code: code, p_subtotal: cartSub(), p_order_type: form.type,
+      p_phone: normPhone(tel ? tel.value : form.phone), p_delivery_fee: estFee() || 0 });
+    if (error) throw error;
+    if (!data || !data.ok) { msg.innerHTML = `<div class="err">${esc((data && data.message) || 'كود غير صحيح')}</div>`; return; }
+    coupon = data; rerenderCart(); toast('تم تطبيق كود الخصم ✅');
+  } catch (_) { msg.innerHTML = '<div class="err">تعذر التحقق من الكود، حاول مرة أخرى</div>'; }
+}
+function removeCoupon() { coupon = null; rerenderCart(); }
 function updateCartTotals() {
   const el = $('#cart-totals'); if (!el) return;
-  const f = estFee(), sub = cartSub();
+  const f = estFee(), sub = cartSub(), cc = couponCalc(sub, f), d = cc.d;
   el.innerHTML = `<div class="sum"><span>المجموع</span><span>${fmt(sub)}</span></div>
     ${form.type === 'delivery' ? `<div class="sum"><span>التوصيل</span><span>${f == null ? 'يُحدد بعد اختيار الحي/الموقع' : fmt(f)}</span></div>` : ''}
-    <div class="sum total"><span>الإجمالي</span><span>${fmt(sub + (f || 0))}</span></div>
+    ${d > 0 ? `<div class="sum disc"><span>🎟️ خصم ${esc(coupon.code)}</span><span>−${fmt(d)}</span></div>` : ''}
+    <div class="sum total"><span>الإجمالي</span><span>${fmt(sub - d + (f || 0))}</span></div>
+    ${coupon && cc.msg ? `<div class="hint" style="color:#b91c1c">${esc(cc.msg)}</div>` : ''}
     ${form.type === 'delivery' ? `<div class="hint">رسوم التوصيل تقديرية، وتُثبَّت عند إرسال الطلب.</div>` : ''}`;
 }
 function rerenderCart() { $('#sheet-body').innerHTML = cartBody(); updateCartTotals(); }
@@ -555,12 +593,13 @@ async function sendOrder() {
       p_zone_id: form.type === 'delivery' && !form.gps ? form.zone : null,
       p_lat: form.type === 'delivery' && form.gps ? form.gps.lat : null,
       p_lng: form.type === 'delivery' && form.gps ? form.gps.lng : null,
-      p_address_note: form.addr, p_table: form.table, p_note: form.note
+      p_address_note: form.addr, p_table: form.table, p_note: form.note,
+      ...(coupon ? { p_coupon: coupon.code } : {})
     });
     if (error) throw error;
     ls.set('my_order_tokens', [data.tracking_token].concat(tokens().filter(t => t !== data.tracking_token)).slice(0, 30));
     track('order_sent', cur.r.slug);
-    lines = []; saveCart();
+    lines = []; coupon = null; saveCart();
     showSent(data);
     refreshOrders(false);
   } catch (e) {
@@ -573,6 +612,7 @@ function waText(o) {
   (o.items || []).forEach((i, n) => { L.push(`${n + 1}) ${i.name}${i.sizeLabel ? ` (${i.sizeLabel})` : ''} × ${i.qty} = ${fmt(i.unitPrice * i.qty)}`); if (i.note) L.push(`   ملاحظة: ${i.note}`); });
   L.push('', `المجموع: ${fmt(o.subtotal_sdg)}`);
   if (o.order_type === 'delivery') L.push(`التوصيل: ${fmt(o.delivery_fee_sdg)}`);
+  if (Number(o.discount_sdg) > 0) L.push(`خصم (${o.coupon_code}): -${fmt(o.discount_sdg)}`);
   L.push(`*الإجمالي: ${fmt(o.total_sdg)}*`, `الوجهة: ${o.destination}`);
   if (o.note) L.push(`ملاحظات: ${o.note}`);
   return L.join('\n');
@@ -581,7 +621,7 @@ function showSent(o) {
   const wa = String(o.whatsapp_number || '').replace(/[^0-9]/g, '');
   openSheet('تم تسجيل طلبك ✅', `<div style="text-align:center;padding:10px 0">
       <div style="font-size:54px">🎉</div><h3 style="margin:6px 0">رقم طلبك <span style="color:var(--brand)">${esc(o.order_number)}</span></h3>
-      <p style="color:var(--muted);margin:0 0 14px">الإجمالي ${fmt(o.total_sdg)}. تابع حالته من صفحة «طلباتي».</p>
+      <p style="color:var(--muted);margin:0 0 14px">الإجمالي ${fmt(o.total_sdg)}${Number(o.discount_sdg) > 0 ? ` (بعد خصم ${fmt(o.discount_sdg)})` : ''}. تابع حالته من صفحة «طلباتي».</p>
       ${notifyBanner()}
       ${wa ? `<a class="btn green block" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waText(o))}">💬 أرسل تفاصيل الطلب للمطعم عبر واتساب</a><div class="hint">اختياري، لكنه يُسرّع التأكيد.</div>` : ''}
     </div>`, `<a class="btn block" href="#/orders" onclick="closeSheet()">🧾 تتبع طلبي</a>`);
@@ -632,7 +672,7 @@ function renderOrders() {
       ${o.status === 'cancelled' ? `<div class="cancelled-box">نعتذر، تم إلغاء هذا الطلب. يمكنك التواصل مع المطعم أو إعادة الطلب.</div>` : timeline(o)}
       <div style="font-size:13px;color:var(--muted);line-height:1.9;margin-top:10px">${(o.items || []).map(i => `${esc(i.name)}${i.sizeLabel ? ` (${esc(i.sizeLabel)})` : ''} × ${i.qty}`).join('<br>')}</div>
       ${o.rating ? `<div style="margin-top:8px"><span class="star-s">${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</span> ${esc(o.review || '')}</div>` : ''}
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap"><b style="color:var(--brand)">${fmt(o.total_sdg)}</b>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap"><b style="color:var(--brand)">${fmt(o.total_sdg)}${Number(o.discount_sdg) > 0 ? ` <small style="font-weight:600;color:var(--muted)">🎟️ خصم ${esc(o.coupon_code)}: −${fmt(o.discount_sdg)}</small>` : ""}</b>
         <span style="display:flex;gap:8px">
           ${o.status === 'dispatched' ? `<button class="btn green sm" onclick="openReceive('${esc(o.tracking_token)}','receive')">✅ تم الاستلام</button>` : ''}
           ${o.status === 'completed' && !o.rating ? `<button class="btn soft sm" onclick="openReceive('${esc(o.tracking_token)}','rate')">⭐ قيّم تجربتك</button>` : ''}
@@ -755,6 +795,17 @@ async function sendChat() {
 
 /* ============ اللغة الإنجليزية (ترجمة تلقائية للواجهة) ============ */
 const EN = {
+"كود الخصم (اختياري)": "Discount code (optional)",
+"تطبيق": "Apply",
+"إزالة": "Remove",
+"مُطبَّق": "applied",
+"خصم": "Discount",
+"بعد خصم": "after discount",
+"اكتب كود الخصم أولاً": "Enter a discount code first",
+"جاري التحقق…": "Checking…",
+"تم تطبيق كود الخصم ✅": "Discount code applied ✅",
+"تعذر التحقق من الكود، حاول مرة أخرى": "Couldn't verify the code, please try again",
+"كود غير صحيح": "Invalid code",
 "منصة المطاعم": "Restaurants Platform",
 "طلباتي": "My orders",
 "تم إرسال الطلب إليك": "Order sent to you",
