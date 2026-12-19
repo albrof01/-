@@ -205,6 +205,21 @@ const ls = {
 };
 let _sb = null;
 function db() { if (!_sb) _sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } }); return _sb; }
+
+/* ============ إحصاءات الزوار (مجهولة: رقم عشوائي للجهاز فقط) ============ */
+function visitorId() {
+  let v = ls.get('vid', '');
+  if (!/^[A-Za-z0-9-]{8,40}$/.test(String(v))) { v = uuid4(); ls.set('vid', v); }
+  return v;
+}
+function track(ev, slug) {
+  try {
+    db().rpc('track_event', {
+      p_event: ev, p_slug: slug || null, p_visitor: visitorId(),
+      p_device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop'
+    }).then(() => {}, () => {});
+  } catch (_) {}
+}
 function toast(msg, bad) {
   const el = document.createElement('div');
   el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = msg;
@@ -252,6 +267,7 @@ function route() {
 /* ============ الصفحة الرئيسية ============ */
 async function showHome() {
   cur = null; setTheme(null); renderCartBar();
+  track('view_home');
   document.title = CFG.platformName;
   $('#app').innerHTML = `<div class="wrap">
     <section class="hero"><h1>اطلب من مطاعمك المفضلة<br>وتابع طلبك لحظة بلحظة</h1>
@@ -320,6 +336,7 @@ async function showRestaurant(slug) {
   const saved = ls.get('cust_info', {});
   form = { type: 'pickup', zone: '', gps: null, name: saved.name || '', phone: saved.phone || '', table: '', note: '', addr: '' };
   renderRestaurant();
+  track('view_restaurant', slug);
 }
 
 function renderRestaurant() {
@@ -427,6 +444,7 @@ function pushLine(l) {
   const ex = lines.find(x => lineKey(x) === lineKey(l));
   if (ex) ex.qty = Math.min(50, ex.qty + l.qty); else lines.push(l);
   saveCart();
+  track('add_to_cart', cur.r.slug);
 }
 function syncCartWithMenu() {
   const before = lines.length;
@@ -451,6 +469,7 @@ function renderCartBar() {
 function openCart() {
   if (!lines.length) return;
   form.type = form.type || 'pickup';
+  track('open_cart', cur.r.slug);
   openSheet('سلتك', cartBody(), cartFoot());
   updateCartTotals();
 }
@@ -540,6 +559,7 @@ async function sendOrder() {
     });
     if (error) throw error;
     ls.set('my_order_tokens', [data.tracking_token].concat(tokens().filter(t => t !== data.tracking_token)).slice(0, 30));
+    track('order_sent', cur.r.slug);
     lines = []; saveCart();
     showSent(data);
     refreshOrders(false);
