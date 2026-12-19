@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="author" content="Mohamed Saadabi">
+<title>إدارة المنصة</title>
+<meta name="theme-color" content="#1c1917">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+<style>
+:root{--brand:#D93A2B;--ink:#1c1917;--muted:#78716c;--bg:#f6f2ee;--line:#e7dfd7;--green:#2f8f4e;--red:#c0392b;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal','Segoe UI',Tahoma,system-ui,sans-serif;line-height:1.6}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+a{color:inherit}
+.hidden{display:none!important}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 20px}
+.login .card{width:100%;max-width:380px;box-shadow:0 10px 40px rgba(28,25,23,.08)}
+h1{margin:0 0 4px;font-size:24px;font-weight:800}
+.sub{margin:0 0 16px;color:var(--muted);font-size:14px}
+.field{margin-top:12px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:#44403c}
+.field input,.field select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fcfaf8;outline:0}
+.field input:focus,.field select:focus{border-color:var(--brand);background:#fff}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:13px;font-weight:800;background:var(--brand);color:#fff}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.block{width:100%}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:#fff;border:1px solid #f1c4bf;color:var(--red)}
+.btn.green{background:var(--green)}
+.btn.sm{padding:8px 13px;font-size:13px;border-radius:11px}
+.err{background:#fde8e6;color:#b03a2e;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:700;margin-top:12px}
+.top{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;padding-top:env(safe-area-inset-top)}
+.top-in{max-width:1000px;margin:0 auto;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.top b{flex:1;font-size:18px;font-weight:800}
+.top small{color:#a8a29e}
+.icon-btn{height:38px;padding:0 14px;border-radius:12px;background:#2d2926;color:#fff;font-weight:700;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.bar h2{margin:0;font-size:20px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+.rc{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px}
+.rc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc h3{margin:0;font-size:18px;font-weight:800;flex:1;min-width:0}
+.tag{padding:2px 11px;border-radius:99px;font-size:12px;font-weight:800;background:#e6f4ea;color:var(--green)}
+.tag.sus{background:#fde8e6;color:var(--red)}
+.slug{direction:ltr;text-align:right;color:var(--muted);font-size:13px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a,.links button{padding:7px 12px;border-radius:11px;background:#f3efea;font-weight:700;font-size:13px;text-decoration:none}
+.backdrop{position:fixed;inset:0;background:rgba(20,16,14,.5);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.backdrop{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:700px){.sheet{border-radius:24px}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}
+.sh-head h3{margin:0;font-size:19px;font-weight:800}
+.x{width:36px;height:36px;border-radius:50%;background:#f3efea}
+.sh-body{overflow:auto;padding:6px 18px 20px}
+.mem{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mem span{flex:1;min-width:0;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.mem select{padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.hint{background:#fff7e0;color:#7a5b00;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{padding:8px 16px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:14px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}@media(min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:700}.kpi b{font-size:21px;font-weight:800}.kpi i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.brow{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13.5px}.bl{width:30%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:12px;background:#f3efea;border-radius:99px;overflow:hidden}.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}.bv{min-width:70px;text-align:left;font-weight:800;direction:ltr}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}.chip{flex:none;padding:8px 15px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pfoot{text-align:center;padding:8px 16px 30px}
+.toasts{position:fixed;top:72px;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;max-width:90vw}
+.toast.bad{background:#b03a2e}
+.spin{text-align:center;color:var(--muted);padding:70px 10px}
+.bill{background:#f8f5f1;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.bill-m{font-weight:800}.bill-x{color:var(--muted)}.bill-x.bad{color:var(--red);font-weight:800}.bill-x.warn{color:#9a6a00;font-weight:800}
+.hrow{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.hrow small{display:block;color:var(--muted)}
+.rrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">جاري التحميل…</div></div>
+<div id="sheet"></div>
+<div id="toasts" class="toasts"></div>
+<script>
+const CFG = {
+  url: 'https://avlmdkjwidjfwnwubygd.supabase.co',
+  key: 'sb_publishable_F25SdZ5uPxywo79ijaBqxw_9d48KsrL'
+};
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES = { owner: 'مالك', manager: 'مدير', staff: 'موظف', accountant: 'محاسب' };
+function toast(m, bad) { const e = document.createElement('div'); e.className = 'toast' + (bad ? ' bad' : ''); e.textContent = m; $('#toasts').appendChild(e); setTimeout(() => e.remove(), 4200); }
+function niceError(e) {
+  const m = (e && e.message) || String(e || '');
+  if (/Invalid login credentials/i.test(m)) return 'البريد أو كلمة المرور غير صحيحة';
+  if (/duplicate key|already exists/i.test(m)) return 'هذا الرابط مستخدم لمطعم آخر. اختر رابطاً مختلفاً.';
+  if (/restaurants_slug_check|violates check constraint/i.test(m)) return 'الرابط يجب أن يكون بالإنجليزية الصغيرة والأرقام والشرطة فقط.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'تعذر الاتصال بالخادم. تأكد من الإنترنت.';
+  if (/platform_billing_overview|settle_restaurant|restaurant_billing|settlements/i.test(m)) return 'شغّل ملف step8_billing.sql في Supabase أولاً.';
+  if (/Could not find the function|schema cache/i.test(m)) return 'شغّل ملف step5_super_admin.sql في Supabase أولاً.';
+  if (/row-level security|permission denied/i.test(m)) return 'ليس لديك صلاحية لهذا الإجراء.';
+  return m || 'حدث خطأ غير متوقع';
+}
+let sb, rests = [], view = 'rests', range = '7', billing = {}, billingErr = '';
+const base = () => location.href.replace(/[^/]*$/, '').split('#')[0];
+
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!window.supabase) { $('#app').innerHTML = '<div class="login"><div class="card">تعذر تحميل مكتبة الاتصال. أعد تحميل الصفحة.</div></div>'; return; }
+  sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  try { const { data } = await sb.auth.getSession(); if (data.session) return boot(); } catch (_) {}
+  showLogin();
+});
+
+function showLogin(msg) {
+  $('#app').innerHTML = `<div class="login"><form class="card" id="lf">
+    <h1>👑 إدارة المنصة</h1><p class="sub">لسوبر أدمن المنصة فقط</p>
+    <div class="field"><label>البريد الإلكتروني</label><input type="email" id="em" required dir="ltr" autocomplete="username"></div>
+    <div class="field"><label>كلمة المرور</label><input type="password" id="pw" required dir="ltr" autocomplete="current-password"></div>
+    <div id="lerr">${msg ? `<div class="err">${esc(msg)}</div>` : ''}</div>
+    <button class="btn block" id="lbtn" style="margin-top:16px">دخول</button></form></div>`;
+  $('#lf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#lbtn'); b.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+    if (error) { $('#lerr').innerHTML = `<div class="err">${esc(niceError(error))}</div>`; b.disabled = false; return; }
+    boot();
+  });
+}
+
+async function boot() {
+  $('#app').innerHTML = '<div class="spin">جاري التحميل…</div>';
+  const sa = await sb.rpc('is_super_admin');
+  if (sa.error || sa.data !== true) {
+    $('#app').innerHTML = `<div class="login"><div class="card"><h1>غير مسموح</h1><p class="sub">هذا الحساب ليس سوبر أدمن للمنصة.</p><button class="btn block ghost" data-act="logout">تسجيل الخروج</button></div></div>`;
+    return;
+  }
+  await load();
+}
+async function load() {
+  const { data, error } = await sb.from('restaurants').select('id,name,slug,status,created_at').order('created_at');
+  if (error) { toast(niceError(error), true); return; }
+  rests = data || [];
+  await loadBilling();
+  render();
+}
+
+function render() {
+  $('#app').innerHTML = `
+  <header class="top"><div class="top-in"><b>👑 إدارة المنصة <small>(${rests.length} مطعم)</small></b>
+    <button class="icon-btn" data-act="logout">خروج</button></div></header>
+  <main>
+    <div class="tabs"><button class="${view === 'rests' ? 'on' : ''}" data-act="view" data-v="rests">🍽️ المطاعم</button><button class="${view === 'reports' ? 'on' : ''}" data-act="view" data-v="reports">📊 تقارير المنصة</button></div>
+    <div id="vbody"></div>
+  </main>
+  <div class="pfoot">${window.platformFooterHTML ? platformFooterHTML('ar') : ''}</div>`;
+  { const st = document.getElementById('pfst') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pfst' })); st.textContent = window.PFOOT_CSS || ''; }
+  if (view === 'reports') return renderReports();
+  $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2><button class="btn" data-act="add">＋ إضافة مطعم</button></div>
+    ${alertsHTML()}<div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>`;
+}
+function rangeStart(r) { const d = new Date(); d.setHours(0, 0, 0, 0); if (r === 'today') return d; if (r === '7') { d.setDate(d.getDate() - 6); return d; } if (r === '30') { d.setDate(d.getDate() - 29); return d; } return null; }
+async function renderReports() {
+  const box = $('#vbody'); box.innerHTML = '<div class="spin">جاري إعداد التقرير…</div>';
+  const from = rangeStart(range);
+  let q = sb.from('orders').select('restaurant_id,status,total_sdg,delivery_fee_sdg,rating,created_at').order('created_at', { ascending: false }).limit(5000);
+  if (from) q = q.gte('created_at', from.toISOString());
+  const { data, error } = await q;
+  await loadBilling();
+  if (view !== 'reports') return;
+  if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  const rows = data || [], K = n => Math.round(n).toLocaleString('en-US');
+  const per = {}; rests.forEach(r => per[r.id] = { name: r.name, sales: 0, n: 0, c: 0, rs: 0, rn: 0 });
+  rows.forEach(o => { const p = per[o.restaurant_id]; if (!p) return; if (o.status === 'cancelled') p.c++; else { p.n++; p.sales += Number(o.total_sdg || 0); } if (o.rating) { p.rs += o.rating; p.rn++; } });
+  const list = Object.values(per).sort((a, b) => b.sales - a.sales);
+  const sales = list.reduce((s, p) => s + p.sales, 0), n = list.reduce((s, p) => s + p.n, 0), c = list.reduce((s, p) => s + p.c, 0);
+  const rn = list.reduce((s, p) => s + p.rn, 0), rs = list.reduce((s, p) => s + p.rs, 0);
+  const mx = Math.max(1, ...list.map(p => p.sales));
+  const R = [['today', 'اليوم'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوماً'], ['all', 'الكل']];
+  box.innerHTML = `<div class="chips">${R.map(r => `<button class="chip ${range === r[0] ? 'on' : ''}" data-act="range" data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
+    <div class="kpis"><div class="kpi"><small>مبيعات المنصة</small><b>${K(sales)}</b><i>SDG</i></div><div class="kpi"><small>عدد الطلبات</small><b>${n}</b><i>${c} ملغاة</i></div>
+    <div class="kpi"><small>متوسط الطلب</small><b>${K(n ? sales / n : 0)}</b><i>SDG</i></div><div class="kpi"><small>⭐ متوسط التقييم</small><b>${rn ? (rs / rn).toFixed(1) : '—'}</b><i>${rn} تقييم</i></div></div>
+    <div class="card"><h3 style="margin:0 0 6px;font-size:17px">المبيعات حسب المطعم</h3>
+    ${list.map(p => `<div class="brow"><span class="bl">${esc(p.name)}</span><div class="bt"><i style="width:${Math.max(p.sales ? 3 : 0, p.sales / mx * 100)}%"></i></div><span class="bv">${K(p.sales)}</span></div><div style="font-size:12px;color:var(--muted);margin:-4px 0 6px">${p.n} طلب${p.rn ? ' — ⭐ ' + (p.rs / p.rn).toFixed(1) : ''}</div>`).join('') || '<div class="sub">لا توجد بيانات</div>'}</div>
+    ${billingReportHTML()}
+    ${rows.length >= 5000 ? '<div class="hint">يعرض التقرير أحدث 5000 طلب فقط.</div>' : ''}
+    <p class="sub" style="text-align:center;margin-top:12px">المبيعات لا تشمل الطلبات الملغاة.</p>`;
+}
+function card(r) {
+  const site = `${base()}index.html#/r/${r.slug}`;
+  return `<article class="rc">
+    <div class="rc-top"><h3>${esc(r.name)}</h3><span class="tag ${r.status === 'active' ? '' : 'sus'}">${r.status === 'active' ? 'نشط' : 'موقوف'}</span></div>
+    <div class="slug">/r/${esc(r.slug)}</div>
+    ${billLine(r.id)}
+    <div class="links">
+      <a href="${esc(site)}" target="_blank" rel="noopener">🌐 صفحة الزبائن</a>
+      <button data-act="panel" data-id="${esc(r.id)}">🧾 لوحة المطعم</button>
+      <button data-act="copy" data-t="${esc(site)}">📋 نسخ الرابط</button>
+    </div>
+    <div class="links">
+      <button data-act="billing" data-id="${esc(r.id)}">💰 الفوترة</button>
+      <button data-act="team" data-id="${esc(r.id)}">👥 الفريق</button>
+      <button data-act="edit" data-id="${esc(r.id)}">✏️ تعديل</button>
+      <button data-act="toggle" data-id="${esc(r.id)}">${r.status === 'active' ? '⏸ إيقاف' : '▶ تفعيل'}</button>
+    </div>
+  </article>`;
+}
+
+/* ---- نافذة عامة ---- */
+function openSheet(title, body) {
+  $('#sheet').innerHTML = `<div class="backdrop" data-act="closebg"><div class="sheet"><div class="sh-head"><h3>${esc(title)}</h3><button class="x" data-act="close">✕</button></div><div class="sh-body">${body}</div></div></div>`;
+}
+const closeSheet = () => { $('#sheet').innerHTML = ''; };
+
+/* ---- إضافة / تعديل ---- */
+function restForm(r) {
+  const edit = !!r;
+  openSheet(edit ? 'تعديل المطعم' : 'إضافة مطعم جديد', `<form id="rf">
+    <div class="field"><label>اسم المطعم (يظهر للزبائن)</label><input id="rn" required maxlength="60" value="${esc(r ? r.name : '')}"></div>
+    <div class="field"><label>رابط المطعم (بالإنجليزية)</label><input id="rs" required dir="ltr" maxlength="40" placeholder="my-restaurant" value="${esc(r ? r.slug : '')}" ${edit ? 'readonly style="opacity:.6"' : ''}>
+      <small>${edit ? 'لا يمكن تغيير الرابط بعد الإنشاء كي لا تنكسر روابط الزبائن.' : 'حروف إنجليزية صغيرة وأرقام وشرطة، مثل: al-baik. يظهر في رابط المطعم.'}</small></div>
+    <div id="rerr"></div>
+    <button class="btn block" id="rbtn" style="margin-top:16px">${edit ? 'حفظ' : 'إنشاء المطعم'}</button>
+    ${edit ? '' : '<div class="hint">بعد الإنشاء اضغط «👥 الفريق» لتربط حساب مالك المطعم به.</div>'}</form>`);
+  $('#rf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const name = $('#rn').value.trim(), slug = $('#rs').value.trim().toLowerCase();
+    const show = m => { $('#rerr').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    if (!name) return show('اكتب اسم المطعم.');
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return show('الرابط يجب أن يكون بالإنجليزية الصغيرة والأرقام والشرطة فقط، مثل: al-baik');
+    const b = $('#rbtn'); b.disabled = true;
+    const q = edit ? sb.from('restaurants').update({ name }).eq('id', r.id).select('id') : sb.from('restaurants').insert({ name, slug }).select('id');
+    const { data, error } = await q;
+    if (error || !data || !data.length) { b.disabled = false; return show(error ? niceError(error) : 'لم يتم الحفظ.'); }
+    closeSheet(); toast(edit ? '✅ تم الحفظ' : '✅ تم إنشاء المطعم'); await load();
+    if (!edit) teamSheet(data[0].id);
+  });
+}
+
+/* ---- الفوترة ---- */
+const CYCLES = { monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي' };
+const fmt = n => Math.round(Number(n || 0)).toLocaleString('en-US');
+function toDateInput(v) { const d = new Date(v), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+const fdate = v => v ? toDateInput(v) : '—';
+
+async function loadBilling() {
+  const { data, error } = await sb.rpc('platform_billing_overview');
+  billing = {};
+  if (error) { billingErr = niceError(error); return; }
+  billingErr = '';
+  (data || []).forEach(b => { billing[b.restaurant_id] = b; });
+}
+function dueInfo(b) {
+  if (!b || b.billing_mode !== 'subscription') return null;
+  if (!b.next_due_at) return { text: 'لم يُحدَّد موعد التجديد', cls: '' };
+  const days = Math.ceil((new Date(b.next_due_at) - Date.now()) / 86400000);
+  if (days < 0) return { text: `⚠️ اشتراك متأخر ${-days} يوم`, cls: 'bad', alert: true };
+  if (days === 0) return { text: '⏰ يستحق التجديد اليوم', cls: 'warn', alert: true };
+  if (days <= 7) return { text: `⏰ يستحق التجديد خلال ${days} يوم`, cls: 'warn', alert: true };
+  return { text: `التجديد: ${fdate(b.next_due_at)}`, cls: '' };
+}
+function billLine(rid) {
+  const b = billing[rid]; if (!b) return '';
+  let main, extra = '';
+  if (b.billing_mode === 'subscription') {
+    main = `📅 اشتراك ${CYCLES[b.billing_cycle] || ''} — ${fmt(b.subscription_amount_sdg)} SDG`;
+    const d = dueInfo(b); if (d) extra = `<span class="bill-x ${d.cls}">${d.text}</span>`;
+  } else {
+    main = `💵 ${fmt(b.per_meal_fee_sdg)} SDG / وجبة`;
+    extra = `<span class="bill-x">مستحقات غير مسوّاة: <b>${fmt(b.unsettled_fee_sdg)}</b> SDG (${fmt(b.unsettled_meals)} وجبة)</span>`;
+  }
+  return `<div class="bill"><span class="bill-m">${main}</span>${extra}</div>`;
+}
+function alertsHTML() {
+  if (billingErr) return `<div class="err" style="margin:0 0 14px">${esc(billingErr)}</div>`;
+  const al = rests.filter(r => r.status === 'active').map(r => ({ r, d: dueInfo(billing[r.id]) })).filter(x => x.d && x.d.alert);
+  if (!al.length) return '';
+  return `<div class="hint" style="margin:0 0 14px"><b>تنبيهات الاشتراكات</b>${al.map(x => `<div>• ${esc(x.r.name)}: ${x.d.text}</div>`).join('')}</div>`;
+}
+function billingReportHTML() {
+  if (billingErr) return `<div class="err" style="margin-top:14px">${esc(billingErr)}</div>`;
+  const act = rests.filter(r => r.status === 'active');
+  const bs = act.map(r => ({ r, b: billing[r.id] })).filter(x => x.b);
+  const sub = bs.filter(x => x.b.billing_mode === 'subscription'), pm = bs.filter(x => x.b.billing_mode === 'per_meal');
+  const due = pm.reduce((t, x) => t + Number(x.b.unsettled_fee_sdg || 0), 0);
+  const meals = pm.reduce((t, x) => t + Number(x.b.unsettled_meals || 0), 0);
+  const late = sub.filter(x => { const d = dueInfo(x.b); return d && d.alert; }).length;
+  const lines = bs.map(x => {
+    const d = dueInfo(x.b);
+    if (x.b.billing_mode === 'per_meal' && Number(x.b.unsettled_fee_sdg) > 0) return `<div class="rrow"><span>${esc(x.r.name)}</span><b>${fmt(x.b.unsettled_fee_sdg)} SDG</b></div>`;
+    if (d && d.alert) return `<div class="rrow"><span>${esc(x.r.name)}</span><b>${d.text}</b></div>`;
+    return '';
+  }).join('');
+  return `<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px;font-size:17px">💰 الفوترة</h3>
+    <div class="kpis"><div class="kpi"><small>مطاعم نشطة</small><b>${act.length}</b><i>اشتراك ${sub.length} • وجبة ${pm.length}</i></div>
+    <div class="kpi"><small>مستحقات غير محصّلة</small><b>${fmt(due)}</b><i>SDG</i></div>
+    <div class="kpi"><small>وجبات غير مسوّاة</small><b>${fmt(meals)}</b><i>مطاعم الوجبة</i></div>
+    <div class="kpi"><small>تنبيهات اشتراك</small><b>${late}</b><i>متأخر أو قريب</i></div></div>
+    ${lines || '<div class="sub">لا توجد مستحقات أو تنبيهات حالياً.</div>'}
+    <p class="sub" style="margin:10px 0 0">الفوترة لا تتأثر بفلتر الفترة: هي كل المستحقات غير المسوّاة حتى الآن، وتُحتسب على الطلبات المكتملة فقط.</p></div>`;
+}
+
+async function billingSheet(id) {
+  const r = rests.find(x => x.id === id); if (!r) return;
+  await loadBilling();
+  const b = billing[id];
+  if (!b) { openSheet('الفوترة — ' + r.name, `<div class="err">${esc(billingErr || 'لا توجد بيانات فوترة لهذا المطعم.')}</div>`); return; }
+  const sum = b.billing_mode === 'subscription'
+    ? `<p class="sub" style="margin:0 0 4px">قيمة الاشتراك: <b>${fmt(b.subscription_amount_sdg)}</b> SDG (${CYCLES[b.billing_cycle] || ''}). التسوية تسجّل دفعة الاشتراك وتجدّد موعد الاستحقاق.</p>`
+    : `<p class="sub" style="margin:0 0 4px">مستحقات غير مسوّاة: <b>${fmt(b.unsettled_fee_sdg)}</b> SDG — ${fmt(b.unsettled_meals)} وجبة من ${fmt(b.unsettled_orders)} طلب مكتمل.</p>`;
+  const noOrders = b.billing_mode === 'per_meal' && !Number(b.unsettled_orders);
+  openSheet('الفوترة — ' + r.name, `
+    <div class="hint" style="margin-top:6px">هذه الإعدادات يراها مالك المطعم والمحاسب للقراءة فقط، ولا يعدّلها أحد غيرك.</div>
+    <form id="bf">
+      <div class="field"><label>نوع الحساب</label><select id="bm"><option value="per_meal">مبلغ ثابت لكل وجبة</option><option value="subscription">اشتراك</option></select></div>
+      <div id="bm_pm"><div class="field"><label>الرسم لكل وجبة (SDG)</label><input id="bfee" type="number" min="0" step="1" dir="ltr" value="${esc(b.per_meal_fee_sdg)}"></div></div>
+      <div id="bm_sub">
+        <div class="field"><label>دورة الاشتراك</label><select id="bc"><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="yearly">سنوي</option></select></div>
+        <div class="field"><label>قيمة الاشتراك (SDG)</label><input id="bamt" type="number" min="0" step="1" dir="ltr" value="${esc(b.subscription_amount_sdg)}"></div>
+        <div class="field"><label>موعد الاستحقاق / التجديد</label><input id="bdue" type="date" dir="ltr" value="${b.next_due_at ? toDateInput(b.next_due_at) : ''}"><small>يظهر تنبيه لك قبل الموعد بـ 7 أيام، ولا يتم إيقاف المطعم تلقائياً.</small></div>
+      </div>
+      <div id="berr"></div>
+      <button class="btn block" id="bbtn" style="margin-top:16px">حفظ الإعدادات</button>
+    </form>
+    <div class="card" style="margin-top:18px;padding:14px">
+      <h3 style="margin:0 0 6px;font-size:16px">التسوية والتحصيل</h3>
+      ${sum}
+      <p class="sub" style="margin:0">آخر تسوية: ${fdate(b.last_settled_at)}${b.billing_mode === 'subscription' ? ' — موعد التجديد: ' + fdate(b.next_due_at) : ''}</p>
+      <div class="field"><label>ملاحظة (اختياري)</label><input id="snote" maxlength="200"></div>
+      <button class="btn green block" id="sbtn" style="margin-top:12px" ${noOrders ? 'disabled' : ''}>✅ تسوية / تحصيل الفترة</button>
+      ${noOrders ? '<small class="sub">لا توجد طلبات مكتملة للتسوية الآن.</small>' : ''}
+      <small class="sub" style="display:block;margin-top:6px">احفظ الإعدادات أولاً إن غيّرتها، فالتسوية تستخدم القيم المحفوظة.</small>
+    </div>
+    <h3 style="margin:18px 0 4px;font-size:16px">آخر التسويات</h3><div id="shist"><div class="sub">جاري التحميل…</div></div>`);
+
+  $('#bm').value = b.billing_mode; $('#bc').value = b.billing_cycle;
+  const sync = () => { const sub = $('#bm').value === 'subscription'; $('#bm_sub').style.display = sub ? '' : 'none'; $('#bm_pm').style.display = sub ? 'none' : ''; };
+  $('#bm').addEventListener('change', sync); sync();
+
+  $('#bf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const show = m => { $('#berr').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    const mode = $('#bm').value;
+    if ($('#bfee').value === '' || !(Number($('#bfee').value) >= 0)) return show('اكتب رسم الوجبة (0 أو أكثر).');
+    if ($('#bamt').value === '' || !(Number($('#bamt').value) >= 0)) return show('اكتب قيمة الاشتراك (0 أو أكثر).');
+    if (mode !== b.billing_mode && Number(b.unsettled_fee_sdg) > 0 &&
+        !confirm('يوجد مستحقات غير مسوّاة بقيمة ' + fmt(b.unsettled_fee_sdg) + ' SDG. يُفضَّل تسويتها أولاً قبل تغيير نوع الحساب. هل تريد التغيير الآن؟')) return;
+    const d = $('#bdue').value;
+    const upd = { billing_mode: mode, billing_cycle: $('#bc').value, subscription_amount_sdg: Number($('#bamt').value),
+                  per_meal_fee_sdg: Number($('#bfee').value), next_due_at: d ? new Date(d + 'T00:00:00').toISOString() : null };
+    const btn = $('#bbtn'); btn.disabled = true;
+    const { data, error } = await sb.from('restaurant_billing').update(upd).eq('restaurant_id', id).select('restaurant_id');
+    if (error || !data || !data.length) { btn.disabled = false; return show(error ? niceError(error) : 'لم يتم الحفظ.'); }
+    toast('✅ تم حفظ إعدادات الفوترة'); await load(); billingSheet(id);
+  });
+
+  $('#sbtn').addEventListener('click', async () => {
+    const msg = b.billing_mode === 'subscription'
+      ? `تسجيل دفعة اشتراك ${fmt(b.subscription_amount_sdg)} SDG لمطعم «${r.name}» وتجديد الموعد؟`
+      : `تسوية ${fmt(b.unsettled_fee_sdg)} SDG (${fmt(b.unsettled_meals)} وجبة من ${fmt(b.unsettled_orders)} طلب) لمطعم «${r.name}»؟ سيُصفَّر الرصيد المستحق.`;
+    if (!confirm(msg)) return;
+    const btn = $('#sbtn'); btn.disabled = true;
+    const { error } = await sb.rpc('settle_restaurant', { p_restaurant_id: id, p_note: $('#snote').value.trim() });
+    if (error) { btn.disabled = false; return toast(niceError(error), true); }
+    toast('✅ تمت التسوية'); await load(); billingSheet(id);
+  });
+
+  const h = await sb.from('settlements').select('amount_sdg,meals_count,orders_count,kind,note,created_at')
+    .eq('restaurant_id', id).order('created_at', { ascending: false }).limit(10);
+  const box = $('#shist'); if (!box) return;
+  if (h.error) { box.innerHTML = `<div class="err">${esc(niceError(h.error))}</div>`; return; }
+  box.innerHTML = (h.data || []).map(x => `<div class="hrow"><b>${fmt(x.amount_sdg)} SDG</b> — ${fdate(x.created_at)}
+    <small>${x.kind === 'subscription' ? 'دفعة اشتراك' : fmt(x.meals_count) + ' وجبة من ' + fmt(x.orders_count) + ' طلب'}${x.note ? ' — ' + esc(x.note) : ''}</small></div>`).join('')
+    || '<div class="sub">لا توجد تسويات بعد.</div>';
+}
+
+/* ---- الفريق ---- */
+async function teamSheet(id) {
+  const r = rests.find(x => x.id === id); if (!r) return;
+  openSheet('فريق: ' + r.name, '<div class="spin" style="padding:30px">جاري التحميل…</div>');
+  const { data, error } = await sb.rpc('team_list_members', { p_restaurant: id });
+  if (error) { $('.sh-body').innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  const rows = (data || []).map(m => `<div class="mem"><span>${esc(m.email)}</span>
+    <select data-act="role" data-id="${esc(id)}" data-email="${esc(m.email)}">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === m.role ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="btn danger sm" data-act="rm" data-id="${esc(id)}" data-uid="${esc(m.user_id)}">حذف</button></div>`).join('');
+  $('.sh-body').innerHTML = `
+    ${rows || '<p class="sub">لا يوجد أعضاء بعد. أضف مالك المطعم أدناه.</p>'}
+    <form id="tf" style="margin-top:14px"><h3 style="margin:0;font-size:16px">إضافة عضو</h3>
+      <div class="field"><label>بريد الحساب</label><input id="te" type="email" required dir="ltr" placeholder="owner@example.com"></div>
+      <div class="field"><label>الدور</label><select id="tr"><option value="owner">مالك (كل شيء)</option><option value="manager">مدير (منيو وطلبات وإعدادات)</option><option value="staff">موظف (حالة الطلبات فقط)</option><option value="accountant">محاسب (اطلاع فقط)</option></select></div>
+      <div id="terr"></div><button class="btn block" id="tbtn" style="margin-top:14px">إضافة</button>
+      <div class="hint">هذه الإضافة لحساب موجود مسبقاً. لا حساب بعد؟ أنشئه من النموذج التالي.</div></form>
+    <form id="nf" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0;font-size:16px">إنشاء حساب جديد وإضافته</h3>
+      <div class="field"><label>البريد</label><input id="ne" type="email" required dir="ltr" placeholder="newowner@example.com"></div>
+      <div class="field"><label>كلمة مرور مؤقتة (8 أحرف فأكثر)</label><input id="np" type="text" required minlength="8" dir="ltr" autocomplete="off"></div>
+      <div class="field"><label>الدور</label><select id="nr"><option value="owner">مالك (كل شيء)</option><option value="manager">مدير</option><option value="staff">موظف</option><option value="accountant">محاسب</option></select></div>
+      <div id="nerr"></div><button class="btn block" id="nbtn" style="margin-top:14px">إنشاء وإضافة</button>
+      <div class="hint">سلّم البريد وكلمة المرور لصاحب الحساب. إن كان تأكيد البريد مفعّلاً في Supabase فلن يستطيع الدخول قبل تأكيده، ويمكنك إيقافه من Authentication ← Providers ← Email ← Confirm email.</div></form>`;
+  $('#nf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#nbtn'), email = $('#ne').value.trim(), pw = $('#np').value;
+    const show = m => { $('#nerr').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    if (pw.length < 8) return show('كلمة المرور 8 أحرف على الأقل.');
+    b.disabled = true; b.textContent = 'جاري الإنشاء…';
+    try {
+      const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const su = await tmp.auth.signUp({ email, password: pw });
+      if (su.error && !/already registered/i.test(su.error.message)) throw su.error;
+      const existed = !su.error && su.data.user && Array.isArray(su.data.user.identities) && su.data.user.identities.length === 0;
+      const { error } = await sb.rpc('team_add_member', { p_restaurant: id, p_email: email, p_role: $('#nr').value });
+      if (error) throw error;
+      toast(su.error || existed ? '✅ الحساب موجود مسبقاً، تمت إضافته للفريق (كلمة المرور لم تتغير)' : '✅ تم إنشاء الحساب وإضافته'); teamSheet(id);
+    } catch (e) { b.disabled = false; b.textContent = 'إنشاء وإضافة'; show(niceError(e)); }
+  });
+  $('#tf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#tbtn'); b.disabled = true;
+    const { error } = await sb.rpc('team_add_member', { p_restaurant: id, p_email: $('#te').value.trim(), p_role: $('#tr').value });
+    if (error) { b.disabled = false; $('#terr').innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+    toast('✅ تمت الإضافة'); teamSheet(id);
+  });
+}
+
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, r = rests.find(x => x.id === t.dataset.id);
+  if (a === 'logout') { try { await sb.auth.signOut(); } catch (_) {} showLogin(); }
+  else if (a === 'view') { view = t.dataset.v; render(); }
+  else if (a === 'range') { range = t.dataset.r; renderReports(); }
+  else if (a === 'add') restForm(null);
+  else if (a === 'edit' && r) restForm(r);
+  else if (a === 'team') teamSheet(t.dataset.id);
+  else if (a === 'billing') billingSheet(t.dataset.id);
+  else if (a === 'close') closeSheet();
+  else if (a === 'closebg') { if (ev.target === t) closeSheet(); }
+  else if (a === 'copy') { try { await navigator.clipboard.writeText(t.dataset.t); toast('تم نسخ الرابط'); } catch (_) { prompt('انسخ الرابط:', t.dataset.t); } }
+  else if (a === 'panel' && r) { try { localStorage.setItem('adm_rest', JSON.stringify(r.id)); } catch (_) {} location.href = base() + 'admin.html'; }
+  else if (a === 'toggle' && r) {
+    const to = r.status === 'active' ? 'suspended' : 'active';
+    if (to === 'suspended' && !confirm('إيقاف «' + r.name + '»؟ سيختفي من موقع الزبائن ولن يستقبل طلبات.')) return;
+    const { data, error } = await sb.from('restaurants').update({ status: to }).eq('id', r.id).select('id');
+    if (error || !data || !data.length) return toast(error ? niceError(error) : 'لم يتم التغيير', true);
+    toast(to === 'active' ? '✅ تم التفعيل' : '⏸ تم الإيقاف'); load();
+  }
+  else if (a === 'rm') {
+    if (!confirm('حذف هذا العضو من فريق المطعم؟')) return;
+    const { data, error } = await sb.from('restaurant_members').delete().eq('restaurant_id', t.dataset.id).eq('user_id', t.dataset.uid).select('user_id');
+    if (error || !data || !data.length) return toast(error ? niceError(error) : 'لم يتم الحذف', true);
+    teamSheet(t.dataset.id);
+  }
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target.closest('select[data-act=role]'); if (!t) return;
+  const { error } = await sb.rpc('team_add_member', { p_restaurant: t.dataset.id, p_email: t.dataset.email, p_role: t.value });
+  if (error) { toast(niceError(error), true); teamSheet(t.dataset.id); } else toast('✅ تم تغيير الدور');
+});
+</script>
+</body>
+</html>
