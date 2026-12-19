@@ -216,6 +216,7 @@ function niceError(e) {
   if (/Email not confirmed/i.test(m)) return 'لم يتم تأكيد هذا الحساب بعد';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'تعذر الاتصال بالإنترنت أو بالخادم';
   if (/row-level security|permission denied/i.test(m)) return 'ليس لديك صلاحية لهذا الإجراء';
+  if (/coupons_restaurant_id_code_key|duplicate key/i.test(m)) return 'هذا الكود موجود من قبل، اختر كوداً آخر';
   return m || 'حدث خطأ غير متوقع';
 }
 
@@ -497,6 +498,7 @@ function orderCard(o) {
     <div class="where"><b>${esc(TYPES[o.order_type] || o.order_type)}</b>${destHtml(o)}</div>
     <ul class="lines">${lines}</ul>
     ${o.note ? `<div class="onote">💬 ${esc(o.note)}</div>` : ''}
+    ${Number(o.discount_sdg) > 0 ? `<div class="sum"><span><small>🎟️ خصم ${esc(o.coupon_code)}</small></span><span class="t">−${fmt(o.discount_sdg)}</span></div>` : ''}
     <div class="sum"><span>${o.order_type === 'delivery' ? `<small>أصناف ${fmt(o.subtotal_sdg)} + توصيل ${fmt(o.delivery_fee_sdg)}</small>` : '<small>المجموع</small>'}</span><span class="t">${fmt(o.total_sdg)}</span></div>
     ${o.rating ? `<div class="rate"><span class="s">${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</span> ${esc(o.review || '')}</div>` : ''}
     ${acts}
@@ -752,11 +754,14 @@ async function moveRow(kind, id, dir) {
 /* ============ العروض والأحياء ============ */
 async function loadExtras(force) {
   if (X && !force) return X;
-  const [z, p] = await Promise.all([
+  const [z, p, c, u] = await Promise.all([
     sb.from('delivery_zones').select('*').eq('restaurant_id', cur.id).order('sort_order'),
-    sb.from('promotions').select('*').eq('restaurant_id', cur.id).order('created_at')]);
+    sb.from('promotions').select('*').eq('restaurant_id', cur.id).order('created_at'),
+    sb.from('coupons').select('*').eq('restaurant_id', cur.id).order('created_at', { ascending: false }),
+    sb.rpc('coupon_usage', { p_restaurant_id: cur.id })]);
   const e = z.error || p.error; if (e) throw e;
-  X = { zones: z.data || [], promos: p.data || [] }; return X;
+  const usage = {}; ((u && u.data) || []).forEach(x => { usage[x.coupon_id] = x; });
+  X = { zones: z.data || [], promos: p.data || [], coupons: c.error ? null : (c.data || []), couponsErr: c.error ? String(c.error.message || '') : '', usage }; return X;
 }
 async function renderExtras() {
   const main = $('#main'); if (!main || tab !== 'extras') return;
@@ -768,9 +773,69 @@ async function renderExtras() {
   <section class="msec"><div class="mh"><b>🏷️ العروض</b><span class="mha"><button class="btn sm" data-act="promo-new">＋ عرض</button></span></div>
     ${X.promos.map(p => `<div class="mi ${p.is_active ? '' : 'off'}"><div class="mtx"><b>${esc(p.title)}</b><small>${esc(p.description || '')} — ${k(p.price_sdg)} SDG${p.meals_count != null ? ' • ' + p.meals_count + ' وجبة' : ''}</small></div>
       <div class="mact"><button class="sw ${p.is_active ? 'on' : ''}" data-act="promo-act" data-id="${esc(p.id)}"><i></i></button><button class="mv" data-act="promo-edit" data-id="${esc(p.id)}">✏️</button></div></div>`).join('') || '<div class="mempty">لا توجد عروض</div>'}</section>
+  ${couponsSection(k)}
   <section class="msec"><div class="mh"><b>📍 أحياء التوصيل</b><span class="mha"><button class="btn sm" data-act="zone-new">＋ حي</button></span></div>
     ${X.zones.map(z => `<div class="mi ${z.is_active ? '' : 'off'}"><div class="mtx"><b>${esc(z.name)}</b><small>رسوم التوصيل ${k(z.fee_sdg)} SDG${Number(z.approx_distance_km) ? ' — حوالي ' + esc(z.approx_distance_km) + ' كم' : ''}</small></div>
       <div class="mact"><button class="sw ${z.is_active ? 'on' : ''}" data-act="zone-act" data-id="${esc(z.id)}"><i></i></button><button class="mv" data-act="zone-edit" data-id="${esc(z.id)}">✏️</button></div></div>`).join('') || '<div class="mempty">لا توجد أحياء. يمكن للزبون التوصيل بالـ GPS إن ضبطت موقع المطعم.</div>'}</section>`;
+}
+const cpDay = v => { const d = new Date(v), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+function cpDesc(c) {
+  if (c.kind === 'percent') return `${Number(c.value)}%${c.max_discount_sdg != null ? ' (حتى ' + Number(c.max_discount_sdg).toLocaleString('en-US') + ' SDG)' : ''}`;
+  if (c.kind === 'fixed') return `${Number(c.value).toLocaleString('en-US')} SDG`;
+  return 'توصيل مجاني';
+}
+function couponsSection(k) {
+  const head = btn => `<section class="msec"><div class="mh"><b>🎟️ أكواد الخصم</b><span class="mha">${btn}</span></div>`;
+  if (X.coupons === null) return head('') + `<div class="mempty">تعذر تحميل الأكواد${/coupons|schema cache|relation/i.test(X.couponsErr) ? ' (لم يُشغَّل ملف step10_coupons.sql بعد).' : '.'}</div></section>`;
+  const now = Date.now();
+  return head('<button class="btn sm" data-act="cp-new">＋ كود</button>') + (X.coupons.map(c => {
+    const u = X.usage[c.id] || { uses: 0, discount_sdg: 0 };
+    const expired = c.expires_at && new Date(c.expires_at) < now;
+    const bits = [cpDesc(c), Number(c.min_order_sdg) > 0 ? 'حد أدنى ' + k(c.min_order_sdg) : '',
+      c.expires_at ? (expired ? '⛔ انتهى ' : 'ينتهي ') + cpDay(c.expires_at) : '',
+      `استُخدم ${k(u.uses)}${c.usage_limit ? ' من ' + c.usage_limit : ''} • خصومات ${k(u.discount_sdg)} SDG`].filter(Boolean).join(' • ');
+    return `<div class="mi ${c.is_active && !expired ? '' : 'off'}"><div class="mtx"><b dir="ltr" style="text-align:right">${esc(c.code)}</b><small>${esc(bits)}</small></div>
+      <div class="mact"><button class="sw ${c.is_active ? 'on' : ''}" data-act="cp-act" data-id="${esc(c.id)}"><i></i></button><button class="mv" data-act="cp-edit" data-id="${esc(c.id)}">✏️</button></div></div>`;
+  }).join('') || '<div class="mempty">لا توجد أكواد. أنشئ كوداً مثل WELCOME10 وشاركه مع زبائنك.</div>') + '</section>';
+}
+function couponSheet(id) {
+  const c = id ? X.coupons.find(x => x.id === id) : null;
+  openSheet(c ? 'تعديل كود' : 'كود خصم جديد', `<form id="cpf" data-id="${c ? esc(c.id) : ''}">
+    <div class="field"><label>الكود (حروف إنجليزية وأرقام)</label><input id="cp_code" required maxlength="20" dir="ltr" autocapitalize="characters" placeholder="WELCOME10" value="${esc(c ? c.code : '')}"></div>
+    <div class="field"><label>نوع الخصم</label><select id="cp_kind"><option value="percent">نسبة مئوية %</option><option value="fixed">مبلغ ثابت</option><option value="free_delivery">توصيل مجاني</option></select></div>
+    <div class="two"><div class="field" id="cp_vwrap"><label id="cp_vlabel">النسبة %</label><input id="cp_val" dir="ltr" inputmode="decimal" value="${esc(c && c.kind !== 'free_delivery' ? c.value : '')}"></div>
+      <div class="field" id="cp_mwrap"><label>أقصى خصم (SDG) — اختياري</label><input id="cp_max" dir="ltr" inputmode="decimal" value="${esc(c && c.max_discount_sdg != null ? c.max_discount_sdg : '')}"></div></div>
+    <div class="two"><div class="field"><label>حد أدنى للطلب (SDG)</label><input id="cp_min" dir="ltr" inputmode="decimal" value="${esc(c ? c.min_order_sdg : 0)}"></div>
+      <div class="field"><label>ينتهي في — اختياري</label><input id="cp_exp" type="date" dir="ltr" value="${c && c.expires_at ? cpDay(c.expires_at) : ''}"></div></div>
+    <div class="two"><div class="field"><label>أقصى عدد استخدامات — اختياري</label><input id="cp_lim" dir="ltr" inputmode="numeric" value="${esc(c && c.usage_limit != null ? c.usage_limit : '')}"></div>
+      <div class="field"><label>مرات لكل رقم هاتف</label><input id="cp_ph" dir="ltr" inputmode="numeric" value="${esc(c ? (c.per_phone_limit == null ? '' : c.per_phone_limit) : 1)}"><small>اتركه فارغاً لعدد غير محدود.</small></div></div>
+    <label class="switch"><span><b>الكود فعّال</b></span><input type="checkbox" id="cp_act" ${!c || c.is_active ? 'checked' : ''} style="width:24px;height:24px"></label>
+    <div id="sh_err"></div><button class="btn block" style="margin-top:14px">حفظ</button>
+    ${c ? `<button type="button" class="btn danger block" data-act="cp-del" data-id="${esc(c.id)}" style="margin-top:10px">حذف الكود</button>` : ''}</form>`);
+  $('#cp_kind').value = c ? c.kind : 'percent'; cpSync();
+}
+function cpSync() {
+  const k = $('#cp_kind').value;
+  $('#cp_vwrap').style.display = k === 'free_delivery' ? 'none' : '';
+  $('#cp_mwrap').style.display = k === 'percent' ? '' : 'none';
+  $('#cp_vlabel').textContent = k === 'percent' ? 'النسبة %' : 'مبلغ الخصم (SDG)';
+}
+function saveCoupon(f) {
+  const code = $('#cp_code').value.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return shErr('الكود من 3 إلى 20 حرفاً إنجليزياً أو رقماً (يسمح بـ - و _).');
+  const kind = $('#cp_kind').value; let value = 0, max = null;
+  if (kind !== 'free_delivery') {
+    value = num0($('#cp_val').value);
+    if (value === null || Number.isNaN(value) || value <= 0) return shErr(kind === 'percent' ? 'اكتب نسبة الخصم.' : 'اكتب مبلغ الخصم.');
+    if (kind === 'percent' && value > 100) return shErr('النسبة لا تزيد عن 100.');
+  }
+  if (kind === 'percent') { max = num0($('#cp_max').value); if (Number.isNaN(max) || (max !== null && max < 0)) return shErr('أقصى خصم أرقام فقط.'); }
+  const min = num0($('#cp_min').value); if (Number.isNaN(min) || (min !== null && min < 0)) return shErr('الحد الأدنى أرقام فقط.');
+  const lim = num0($('#cp_lim').value); if (Number.isNaN(lim) || (lim !== null && (lim < 1 || !Number.isInteger(lim)))) return shErr('أقصى عدد استخدامات رقم صحيح (1 أو أكثر).');
+  const ph = num0($('#cp_ph').value); if (Number.isNaN(ph) || (ph !== null && (ph < 1 || !Number.isInteger(ph)))) return shErr('مرات لكل هاتف رقم صحيح (1 أو أكثر).');
+  const d = $('#cp_exp').value;
+  saveSimple('coupons', f.dataset.id, { code, kind, value, max_discount_sdg: max, min_order_sdg: min == null ? 0 : min,
+    expires_at: d ? new Date(d + 'T23:59:59').toISOString() : null, usage_limit: lim, per_phone_limit: ph, is_active: $('#cp_act').checked });
 }
 function zoneSheet(id) {
   const z = id ? X.zones.find(x => x.id === id) : null;
@@ -965,6 +1030,18 @@ document.addEventListener('click', async ev => {
       const r = await sb.from(z ? 'delivery_zones' : 'promotions').delete().eq('id', id).select('id');
       if (r.error || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحذف'); closeSheet(); await loadExtras(true); renderExtras();
     }
+    else if (a === 'cp-new') couponSheet(null); else if (a === 'cp-edit') couponSheet(id);
+    else if (a === 'cp-act') {
+      const row = X.coupons.find(x => x.id === id); t.disabled = true;
+      const r = await sb.from('coupons').update({ is_active: !row.is_active }).eq('id', id).select('id');
+      if (r.error || !r.data.length) { t.disabled = false; return toast(r.error ? niceError(r.error) : 'لم يتم التغيير', true); }
+      row.is_active = !row.is_active; renderExtras();
+    }
+    else if (a === 'cp-del') {
+      if (!confirm('تأكيد حذف الكود؟ الطلبات القديمة التي استخدمته تبقى كما هي.')) return;
+      const r = await sb.from('coupons').delete().eq('id', id).select('id');
+      if (r.error || !r.data.length) return shErr(r.error ? niceError(r.error) : 'لم يتم الحذف'); closeSheet(); await loadExtras(true); renderExtras();
+    }
     else if (a === 'range') { RP.range = t.dataset.r; renderReports(); }
     else if (a === 'csv') exportCsv();
     else if (a === 'logo-pick' || a === 'cover-pick') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => i.files[0] && uploadBrand(a === 'logo-pick' ? 'logo' : 'cover', i.files[0]); i.click(); }
@@ -983,8 +1060,11 @@ document.addEventListener('submit', ev => {
     if (!title) return shErr('اكتب عنوان العرض.'); if (price === null || Number.isNaN(price) || price < 0) return shErr('سعر العرض أرقام فقط.');
     const meals = num0($('#p_meals').value); if (meals === null || Number.isNaN(meals) || meals < 0 || !Number.isInteger(meals)) return shErr('عدد الوجبات رقم صحيح (0 أو أكثر).');
     saveSimple('promotions', f.dataset.id, { title, description: $('#p_desc').value.trim(), price_sdg: price, badge_text: $('#p_badge').value.trim() || 'عرض خاص', meals_count: meals, is_active: $('#p_act').checked });
+  } else if (f.id === 'cpf') {
+    ev.preventDefault(); saveCoupon(f);
   }
 });
+document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'cp_kind') cpSync(); });
 document.addEventListener('change', ev => {
   const t = ev.target; if (!t) return;
   const mealBox = $('#i_meal'); if (!mealBox) return;
@@ -1103,6 +1183,7 @@ function printTicket(id) {
     <div>👤 ${esc(o.customer_name || 'زبون')} ${esc(o.customer_phone || '')}</div><hr>${items}<hr>
     ${o.note ? `<div>💬 ${esc(o.note)}</div><hr>` : ''}
     ${o.order_type === 'delivery' ? `<div class="l"><span>التوصيل</span><span>${fmt(o.delivery_fee_sdg)}</span></div>` : ''}
+    ${Number(o.discount_sdg) > 0 ? `<div class="l"><span>خصم (${esc(o.coupon_code)})</span><span>-${fmt(o.discount_sdg)}</span></div>` : ''}
     <div class="t"><span>المجموع</span><span>${fmt(o.total_sdg)}</span></div>`;
   setTimeout(() => { try { window.print(); } catch (_) {} }, 50);
 }
