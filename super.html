@@ -172,7 +172,7 @@ async function renderReports() {
   let q = sb.from('orders').select('restaurant_id,status,total_sdg,delivery_fee_sdg,rating,created_at').order('created_at', { ascending: false }).limit(5000);
   if (from) q = q.gte('created_at', from.toISOString());
   const { data, error } = await q;
-  await loadBilling();
+  const [vres] = await Promise.all([sb.rpc('visitor_stats', { p_restaurant_id: null, p_from: from ? from.toISOString() : null, p_to: null }), loadBilling()]);
   if (view !== 'reports') return;
   if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
   const rows = data || [], K = n => Math.round(n).toLocaleString('en-US');
@@ -188,6 +188,7 @@ async function renderReports() {
     <div class="kpi"><small>متوسط الطلب</small><b>${K(n ? sales / n : 0)}</b><i>SDG</i></div><div class="kpi"><small>⭐ متوسط التقييم</small><b>${rn ? (rs / rn).toFixed(1) : '—'}</b><i>${rn} تقييم</i></div></div>
     <div class="card"><h3 style="margin:0 0 6px;font-size:17px">المبيعات حسب المطعم</h3>
     ${list.map(p => `<div class="brow"><span class="bl">${esc(p.name)}</span><div class="bt"><i style="width:${Math.max(p.sales ? 3 : 0, p.sales / mx * 100)}%"></i></div><span class="bv">${K(p.sales)}</span></div><div style="font-size:12px;color:var(--muted);margin:-4px 0 6px">${p.n} طلب${p.rn ? ' — ⭐ ' + (p.rs / p.rn).toFixed(1) : ''}</div>`).join('') || '<div class="sub">لا توجد بيانات</div>'}</div>
+    ${visitorsReportHTML(vres)}
     ${billingReportHTML()}
     ${rows.length >= 5000 ? '<div class="hint">يعرض التقرير أحدث 5000 طلب فقط.</div>' : ''}
     <p class="sub" style="text-align:center;margin-top:12px">المبيعات لا تشمل الطلبات الملغاة.</p>`;
@@ -306,6 +307,31 @@ function billingReportHTML() {
     <p class="sub" style="margin:10px 0 0">الفوترة لا تتأثر بفلتر الفترة: هي كل المستحقات غير المسوّاة حتى الآن، وتُحتسب على الطلبات المكتملة فقط.</p></div>`;
 }
 
+function visitorsReportHTML(res) {
+  if (!res || res.error || !res.data) {
+    const m = res && res.error ? String(res.error.message || '') : '';
+    return `<div class="hint" style="margin-top:14px">تعذر تحميل إحصاءات الزوار${/visitor_stats|schema cache/i.test(m) ? ' (شغّل ملف step9_analytics.sql أولاً).' : '.'}</div>`;
+  }
+  const v = res.data, f = v.funnel || {};
+  const conv = Number(f.viewed) ? Math.round(Number(f.ordered) / Number(f.viewed) * 1000) / 10 : 0;
+  const bar = (label, n, mx) => `<div class="brow"><span class="bl">${esc(label)}</span><div class="bt"><i style="width:${n ? Math.max(3, n / mx * 100) : 0}%"></i></div><span class="bv">${fmt(n)}</span></div>`;
+  const steps = [['👀 فتحوا مطعماً', f.viewed], ['🛒 أضافوا للسلة', f.added], ['🧾 فتحوا السلة', f.cart], ['✅ أرسلوا طلباً', f.ordered]];
+  const mx = Math.max(1, ...steps.map(s => Number(s[1] || 0)));
+  const daily = (v.daily || []).slice(-14), dmx = Math.max(1, ...daily.map(d => Number(d.visitors || 0)));
+  const peak = (v.hours || []).slice().sort((a, b) => b.n - a.n).slice(0, 3).map(h => String(h.h).padStart(2, '0') + ':00').join(' • ');
+  const dev = d => { const x = (v.devices || []).find(z => z.device === d); return x ? Number(x.visitors) : 0; };
+  const top = (v.top_restaurants || []).map(t => `<div class="rrow"><span>${esc(t.name)}</span><b>${fmt(t.visitors)} زائر • ${fmt(t.ordered)} طلب</b></div>`).join('');
+  return `<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px;font-size:17px">👥 زوار المنصة</h3>
+    <div class="kpis"><div class="kpi"><small>الزوار</small><b>${fmt(v.visitors)}</b><i>أجهزة مختلفة</i></div>
+      <div class="kpi"><small>مشاهدات الصفحات</small><b>${fmt(v.views)}</b><i>الرئيسية والمطاعم</i></div>
+      <div class="kpi"><small>أرسلوا طلباً</small><b>${fmt(f.ordered)}</b><i>زائر</i></div>
+      <div class="kpi"><small>نسبة التحويل</small><b>${conv}%</b><i>من فتح مطعم إلى طلب</i></div></div>
+    <h3 style="margin:6px 0 2px;font-size:15px">مسار الزائر</h3>${steps.map(s => bar(s[0], Number(s[1] || 0), mx)).join('')}
+    ${range !== 'today' && daily.length ? `<h3 style="margin:12px 0 2px;font-size:15px">الزوار يومياً</h3>${daily.map(d => bar(String(d.d).slice(5), Number(d.visitors || 0), dmx)).join('')}` : ''}
+    ${top ? `<h3 style="margin:12px 0 2px;font-size:15px">أكثر المطاعم زيارة</h3>${top}` : ''}
+    <p class="sub" style="margin:10px 0 0">${peak ? 'أكثر الساعات زيارة: ' + peak + ' • ' : ''}📱 جوال ${fmt(dev('mobile'))} • 💻 حاسوب ${fmt(dev('desktop'))}</p>
+    <p class="sub" style="margin:6px 0 0">الزوار مجهولون ويُحتفظ بآخر 90 يوماً فقط. العدد تقريبي لأن الجهاز الذي يمسح بياناته يُحسب مرتين.</p></div>`;
+}
 async function billingSheet(id) {
   const r = rests.find(x => x.id === id); if (!r) return;
   await loadBilling();
