@@ -175,6 +175,9 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-
 .bbadge{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#f8f5f1;border-radius:12px;padding:9px 12px;margin:8px 0 12px;font-size:13.5px}
 .bbadge b{font-weight:800}.bbadge .bad{color:var(--red);font-weight:800}
 .bdet{font-size:13px;color:var(--muted);line-height:1.9}
+.pw-wrap{position:relative}.pw-wrap input{padding-right:48px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;line-height:1;padding:8px;cursor:pointer;opacity:.75}
+.pw-eye.on{opacity:1}
 </style>
 </head>
 <body>
@@ -282,6 +285,65 @@ async function init() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur && booted) fetchOrders(true); });
 
+/* ============ كلمة المرور: إظهار/إخفاء + تغيير ============ */
+function pwField(id, label, ac, extra) {
+  return `<div class="field"><label>${label}</label><div class="pw-wrap"><input type="password" id="${id}" ${extra || ''} required dir="ltr" autocomplete="${ac}" data-pw="1"><button type="button" class="pw-eye" data-for="${id}" tabindex="-1" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button></div></div>`;
+}
+const _pwTimers = {};
+function pwHide(inp) {
+  if (!inp) return; inp.type = 'password'; clearTimeout(_pwTimers[inp.id]);
+  const b = document.querySelector('.pw-eye[data-for="' + inp.id + '"]'); if (b) b.classList.remove('on');
+}
+function pwToggle(id) {
+  const inp = document.getElementById(id); if (!inp) return;
+  if (inp.type === 'text') return pwHide(inp);
+  inp.type = 'text'; const b = document.querySelector('.pw-eye[data-for="' + id + '"]'); if (b) b.classList.add('on');
+  clearTimeout(_pwTimers[id]); _pwTimers[id] = setTimeout(() => pwHide(inp), 10000);
+}
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('.pw-eye')) ev.preventDefault(); });
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.pw-eye'); if (b) { const i = document.getElementById(b.dataset.for); if (i) { i.focus(); pwToggle(b.dataset.for); } } });
+document.addEventListener('focusout', ev => { if (ev.target && ev.target.dataset && ev.target.dataset.pw) pwHide(ev.target); });
+
+function pwNiceError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/reauthentication|recently|nonce/i.test(m)) return 'لأسباب أمنية سجّل الخروج ثم ادخل من جديد، وأعد المحاولة.';
+  if (/different from the old/i.test(m)) return 'كلمة المرور الجديدة يجب أن تختلف عن الحالية.';
+  if (/at least|weak|should contain/i.test(m)) return 'كلمة المرور ضعيفة، اجعلها أطول وأصعب.';
+  if (/rate limit|too many/i.test(m)) return 'محاولات كثيرة، حاول بعد قليل.';
+  return 'تعذر تغيير كلمة المرور، حاول مرة أخرى.';
+}
+async function accountSheet() {
+  let email = '';
+  try { const { data } = await sb.auth.getUser(); email = (data && data.user && data.user.email) || ''; } catch (_) {}
+  openSheet('حسابي', `<p class="sub" style="margin:0 0 6px">الحساب: <b dir="ltr">${esc(email)}</b></p>
+    <form id="pwf">
+      ${pwField('pw_old', 'كلمة المرور الحالية', 'current-password')}
+      ${pwField('pw_new', 'كلمة المرور الجديدة (8 أحرف على الأقل)', 'new-password')}
+      ${pwField('pw_new2', 'تأكيد كلمة المرور الجديدة', 'new-password')}
+      <div id="pw_err"></div>
+      <button class="btn block" id="pw_btn" style="margin-top:14px">تغيير كلمة المرور</button>
+    </form>`);
+  $('#pwf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const show = m => { $('#pw_err').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    const old = $('#pw_old').value, n1 = $('#pw_new').value, n2 = $('#pw_new2').value;
+    if (!email) return show('تعذر تحديد الحساب، أعد تسجيل الدخول.');
+    if (n1.length < 8) return show('كلمة المرور الجديدة 8 أحرف على الأقل.');
+    if (n1 !== n2) return show('تأكيد كلمة المرور غير مطابق.');
+    if (n1 === old) return show('كلمة المرور الجديدة يجب أن تختلف عن الحالية.');
+    const btn = $('#pw_btn'); btn.disabled = true;
+    try {
+      // نتحقق من الحالية بعميل مؤقت حتى لا نمس جلستك الحالية
+      const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const chk = await tmp.auth.signInWithPassword({ email, password: old });
+      if (chk.error) { btn.disabled = false; return show('كلمة المرور الحالية غير صحيحة.'); }
+      const up = await sb.auth.updateUser({ password: n1 });
+      if (up.error) { btn.disabled = false; return show(pwNiceError(up.error)); }
+      closeSheet(); toast('✅ تم تغيير كلمة المرور');
+    } catch (e) { btn.disabled = false; show(pwNiceError(e)); }
+  });
+}
+
 /* ============ تسجيل الدخول ============ */
 function showLogin(msg) {
   document.title = 'لوحة المطعم'; setTheme(CFG.defaultColor);
@@ -289,7 +351,7 @@ function showLogin(msg) {
   <div class="login"><form class="login-card" id="lf" autocomplete="on">
     <h1>🍽️ لوحة المطعم</h1><p>سجّل الدخول لإدارة طلبات مطعمك</p>
     <div class="field"><label>البريد الإلكتروني</label><input type="email" id="em" name="email" autocomplete="username" required dir="ltr" inputmode="email"></div>
-    <div class="field"><label>كلمة المرور</label><input type="password" id="pw" name="password" autocomplete="current-password" required dir="ltr"></div>
+    ${pwField('pw', 'كلمة المرور', 'current-password', 'name="password"')}
     <div id="lerr">${msg ? `<div class="err">${esc(msg)}</div>` : ''}</div>
     <button class="btn block" id="lbtn" type="submit" style="margin-top:16px">دخول</button>
   </form></div>`;
@@ -411,6 +473,7 @@ function renderShell() {
       ${multi ? `<select id="rsel">${mems.map(m => `<option value="${esc(m.id)}" ${m.id === cur.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<b>${esc(cur.name)}</b>`}
       <span class="role-tag">${isSuper ? 'سوبر أدمن' : esc(ROLE_LBL[cur.role] || '')}</span></div>
     <button class="icon-btn ${soundOn ? '' : 'off'}" id="sndbtn" data-act="sound" title="صوت التنبيه">${soundOn ? '🔔' : '🔕'}</button>
+    <button class="icon-btn" data-act="account" title="حسابي">👤</button>
     <button class="icon-btn" data-act="logout" title="تسجيل الخروج">⎋</button>
   </div></header>
   <div id="openbar"></div>
@@ -1169,6 +1232,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'toggle-open') toggleOpen(t);
   else if (act === 'geo') useGeo();
   else if (act === 'sound') { soundOn = !soundOn; ls.set('adm_sound', soundOn); t.textContent = soundOn ? '🔔' : '🔕'; t.classList.toggle('off', !soundOn); if (soundOn) { unlockAudio(); beep(); } }
+  else if (act === 'account') accountSheet();
   else if (act === 'logout') { try { await sb.auth.signOut(); } catch (_) {} if (booted) { teardown(); } showLogin(); }
 });
 
