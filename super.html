@@ -83,6 +83,9 @@ main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
 .bill-m{font-weight:800}.bill-x{color:var(--muted)}.bill-x.bad{color:var(--red);font-weight:800}.bill-x.warn{color:#9a6a00;font-weight:800}
 .hrow{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.hrow small{display:block;color:var(--muted)}
 .rrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pw-wrap{position:relative}.pw-wrap input{padding-right:48px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;line-height:1;padding:8px;cursor:pointer;opacity:.75}
+.pw-eye.on{opacity:1}
 </style>
 </head>
 <body>
@@ -119,11 +122,70 @@ window.addEventListener('DOMContentLoaded', async () => {
   showLogin();
 });
 
+/* ============ كلمة المرور: إظهار/إخفاء + تغيير ============ */
+function pwField(id, label, ac, extra) {
+  return `<div class="field"><label>${label}</label><div class="pw-wrap"><input type="password" id="${id}" ${extra || ''} required dir="ltr" autocomplete="${ac}" data-pw="1"><button type="button" class="pw-eye" data-for="${id}" tabindex="-1" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button></div></div>`;
+}
+const _pwTimers = {};
+function pwHide(inp) {
+  if (!inp) return; inp.type = 'password'; clearTimeout(_pwTimers[inp.id]);
+  const b = document.querySelector('.pw-eye[data-for="' + inp.id + '"]'); if (b) b.classList.remove('on');
+}
+function pwToggle(id) {
+  const inp = document.getElementById(id); if (!inp) return;
+  if (inp.type === 'text') return pwHide(inp);
+  inp.type = 'text'; const b = document.querySelector('.pw-eye[data-for="' + id + '"]'); if (b) b.classList.add('on');
+  clearTimeout(_pwTimers[id]); _pwTimers[id] = setTimeout(() => pwHide(inp), 10000);
+}
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('.pw-eye')) ev.preventDefault(); });
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.pw-eye'); if (b) { const i = document.getElementById(b.dataset.for); if (i) { i.focus(); pwToggle(b.dataset.for); } } });
+document.addEventListener('focusout', ev => { if (ev.target && ev.target.dataset && ev.target.dataset.pw) pwHide(ev.target); });
+
+function pwNiceError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/reauthentication|recently|nonce/i.test(m)) return 'لأسباب أمنية سجّل الخروج ثم ادخل من جديد، وأعد المحاولة.';
+  if (/different from the old/i.test(m)) return 'كلمة المرور الجديدة يجب أن تختلف عن الحالية.';
+  if (/at least|weak|should contain/i.test(m)) return 'كلمة المرور ضعيفة، اجعلها أطول وأصعب.';
+  if (/rate limit|too many/i.test(m)) return 'محاولات كثيرة، حاول بعد قليل.';
+  return 'تعذر تغيير كلمة المرور، حاول مرة أخرى.';
+}
+async function accountSheet() {
+  let email = '';
+  try { const { data } = await sb.auth.getUser(); email = (data && data.user && data.user.email) || ''; } catch (_) {}
+  openSheet('حسابي', `<p class="sub" style="margin:0 0 6px">الحساب: <b dir="ltr">${esc(email)}</b></p>
+    <form id="pwf">
+      ${pwField('pw_old', 'كلمة المرور الحالية', 'current-password')}
+      ${pwField('pw_new', 'كلمة المرور الجديدة (8 أحرف على الأقل)', 'new-password')}
+      ${pwField('pw_new2', 'تأكيد كلمة المرور الجديدة', 'new-password')}
+      <div id="pw_err"></div>
+      <button class="btn block" id="pw_btn" style="margin-top:14px">تغيير كلمة المرور</button>
+    </form>`);
+  $('#pwf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const show = m => { $('#pw_err').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    const old = $('#pw_old').value, n1 = $('#pw_new').value, n2 = $('#pw_new2').value;
+    if (!email) return show('تعذر تحديد الحساب، أعد تسجيل الدخول.');
+    if (n1.length < 8) return show('كلمة المرور الجديدة 8 أحرف على الأقل.');
+    if (n1 !== n2) return show('تأكيد كلمة المرور غير مطابق.');
+    if (n1 === old) return show('كلمة المرور الجديدة يجب أن تختلف عن الحالية.');
+    const btn = $('#pw_btn'); btn.disabled = true;
+    try {
+      // نتحقق من الحالية بعميل مؤقت حتى لا نمس جلستك الحالية
+      const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const chk = await tmp.auth.signInWithPassword({ email, password: old });
+      if (chk.error) { btn.disabled = false; return show('كلمة المرور الحالية غير صحيحة.'); }
+      const up = await sb.auth.updateUser({ password: n1 });
+      if (up.error) { btn.disabled = false; return show(pwNiceError(up.error)); }
+      closeSheet(); toast('✅ تم تغيير كلمة المرور');
+    } catch (e) { btn.disabled = false; show(pwNiceError(e)); }
+  });
+}
+
 function showLogin(msg) {
   $('#app').innerHTML = `<div class="login"><form class="card" id="lf">
     <h1>👑 إدارة المنصة</h1><p class="sub">لسوبر أدمن المنصة فقط</p>
     <div class="field"><label>البريد الإلكتروني</label><input type="email" id="em" required dir="ltr" autocomplete="username"></div>
-    <div class="field"><label>كلمة المرور</label><input type="password" id="pw" required dir="ltr" autocomplete="current-password"></div>
+    ${pwField('pw', 'كلمة المرور', 'current-password')}
     <div id="lerr">${msg ? `<div class="err">${esc(msg)}</div>` : ''}</div>
     <button class="btn block" id="lbtn" style="margin-top:16px">دخول</button></form></div>`;
   $('#lf').addEventListener('submit', async ev => {
@@ -154,6 +216,7 @@ async function load() {
 function render() {
   $('#app').innerHTML = `
   <header class="top"><div class="top-in"><b>👑 إدارة المنصة <small>(${rests.length} مطعم)</small></b>
+    <button class="icon-btn" data-act="account">حسابي</button>
     <button class="icon-btn" data-act="logout">خروج</button></div></header>
   <main>
     <div class="tabs"><button class="${view === 'rests' ? 'on' : ''}" data-act="view" data-v="rests">🍽️ المطاعم</button><button class="${view === 'reports' ? 'on' : ''}" data-act="view" data-v="reports">📊 تقارير المنصة</button></div>
@@ -454,7 +517,8 @@ async function teamSheet(id) {
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, r = rests.find(x => x.id === t.dataset.id);
-  if (a === 'logout') { try { await sb.auth.signOut(); } catch (_) {} showLogin(); }
+  if (a === 'account') accountSheet();
+  else if (a === 'logout') { try { await sb.auth.signOut(); } catch (_) {} showLogin(); }
   else if (a === 'view') { view = t.dataset.v; render(); }
   else if (a === 'range') { range = t.dataset.r; renderReports(); }
   else if (a === 'add') restForm(null);
