@@ -86,6 +86,9 @@ main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
 .pw-wrap{position:relative}.pw-wrap input{padding-right:48px}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;line-height:1;padding:8px;cursor:pointer;opacity:.75}
 .pw-eye.on{opacity:1}
+.rtag{font-size:11px;font-weight:800;background:#eef2ff;color:#3730a3;padding:2px 9px;border-radius:99px;margin-inline-start:6px}
+.mem small{display:block;color:var(--muted);font-size:12px}.mem .grow{flex:1;min-width:0}
+.arow{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}.arow small{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -108,11 +111,15 @@ function niceError(e) {
   if (/restaurants_slug_check|violates check constraint/i.test(m)) return 'الرابط يجب أن يكون بالإنجليزية الصغيرة والأرقام والشرطة فقط.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'تعذر الاتصال بالخادم. تأكد من الإنترنت.';
   if (/platform_billing_overview|settle_restaurant|restaurant_billing|settlements/i.test(m)) return 'شغّل ملف step8_billing.sql في Supabase أولاً.';
+  if (/platform_staff_|my_platform_access|platform_role|audit_log/i.test(m)) return 'شغّل ملف step11_platform_roles.sql في Supabase أولاً.';
   if (/Could not find the function|schema cache/i.test(m)) return 'شغّل ملف step5_super_admin.sql في Supabase أولاً.';
   if (/row-level security|permission denied/i.test(m)) return 'ليس لديك صلاحية لهذا الإجراء.';
   return m || 'حدث خطأ غير متوقع';
 }
-let sb, rests = [], view = 'rests', range = '7', billing = {}, billingErr = '';
+let sb, rests = [], view = 'rests', range = '7', billing = {}, billingErr = '', ACCESS = null, staff = [], auditLimit = 100;
+const PLATFORM_ROLES = { owner: 'مالك المنصة', ops: 'تشغيل وطلبات', finance: 'مالية وتحصيل', data_entry: 'إدخال بيانات' };
+const OWNER_PERMS = ['restaurants.read', 'restaurants.write', 'restaurants.status', 'orders.read', 'analytics.read', 'billing.read', 'billing.settle', 'billing.edit', 'catalog.write', 'team.manage', 'audit.read'];
+const can = p => !!(ACCESS && ACCESS.perms && ACCESS.perms.includes(p));
 const base = () => location.href.replace(/[^/]*$/, '').split('#')[0];
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -198,11 +205,19 @@ function showLogin(msg) {
 
 async function boot() {
   $('#app').innerHTML = '<div class="spin">جاري التحميل…</div>';
-  const sa = await sb.rpc('is_super_admin');
-  if (sa.error || sa.data !== true) {
-    $('#app').innerHTML = `<div class="login"><div class="card"><h1>غير مسموح</h1><p class="sub">هذا الحساب ليس سوبر أدمن للمنصة.</p><button class="btn block ghost" data-act="logout">تسجيل الخروج</button></div></div>`;
+  let acc = null;
+  const r = await sb.rpc('my_platform_access');
+  if (!r.error) acc = r.data;                       // null = ليس من فريق المنصة
+  else {                                            // لم يُشغَّل step11 بعد: السلوك القديم (مالك فقط)
+    const sa = await sb.rpc('is_super_admin');
+    if (!sa.error && sa.data === true) acc = { role: 'owner', name: '', perms: OWNER_PERMS, legacy: true };
+  }
+  if (!acc) {
+    $('#app').innerHTML = `<div class="login"><div class="card"><h1>غير مسموح</h1><p class="sub">هذا الحساب ليس ضمن فريق إدارة المنصة.</p><button class="btn block ghost" data-act="logout">تسجيل الخروج</button></div></div>`;
     return;
   }
+  ACCESS = acc;
+  if (view === 'staff' && !can('team.manage')) view = 'rests';
   await load();
 }
 async function load() {
@@ -215,17 +230,19 @@ async function load() {
 
 function render() {
   $('#app').innerHTML = `
-  <header class="top"><div class="top-in"><b>👑 إدارة المنصة <small>(${rests.length} مطعم)</small></b>
+  <header class="top"><div class="top-in"><b>👑 إدارة المنصة <small>(${rests.length} مطعم)</small></b><span class="rtag">${esc(PLATFORM_ROLES[ACCESS.role] || '')}</span>
     <button class="icon-btn" data-act="account">حسابي</button>
     <button class="icon-btn" data-act="logout">خروج</button></div></header>
   <main>
-    <div class="tabs"><button class="${view === 'rests' ? 'on' : ''}" data-act="view" data-v="rests">🍽️ المطاعم</button><button class="${view === 'reports' ? 'on' : ''}" data-act="view" data-v="reports">📊 تقارير المنصة</button></div>
+    <div class="tabs">${[['rests', '🍽️ المطاعم', true], ['reports', '📊 تقارير المنصة', can('orders.read') || can('analytics.read') || can('billing.read')], ['staff', '👥 فريق المنصة', can('team.manage')], ['audit', '📜 سجل التدقيق', can('audit.read')]].filter(x => x[2]).map(x => `<button class="${view === x[0] ? 'on' : ''}" data-act="view" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div id="vbody"></div>
   </main>
   <div class="pfoot">${window.platformFooterHTML ? platformFooterHTML('ar') : ''}</div>`;
   { const st = document.getElementById('pfst') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pfst' })); st.textContent = window.PFOOT_CSS || ''; }
   if (view === 'reports') return renderReports();
-  $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2><button class="btn" data-act="add">＋ إضافة مطعم</button></div>
+  if (view === 'staff') return renderStaff();
+  if (view === 'audit') return renderAudit();
+  $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2>${can('restaurants.write') ? '<button class="btn" data-act="add">＋ إضافة مطعم</button>' : ''}</div>
     ${alertsHTML()}<div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>`;
 }
 function rangeStart(r) { const d = new Date(); d.setHours(0, 0, 0, 0); if (r === 'today') return d; if (r === '7') { d.setDate(d.getDate() - 6); return d; } if (r === '30') { d.setDate(d.getDate() - 29); return d; } return null; }
@@ -235,7 +252,7 @@ async function renderReports() {
   let q = sb.from('orders').select('restaurant_id,status,total_sdg,delivery_fee_sdg,rating,created_at').order('created_at', { ascending: false }).limit(5000);
   if (from) q = q.gte('created_at', from.toISOString());
   const { data, error } = await q;
-  const [vres] = await Promise.all([sb.rpc('visitor_stats', { p_restaurant_id: null, p_from: from ? from.toISOString() : null, p_to: null }), loadBilling()]);
+  const [vres] = await Promise.all([can('analytics.read') ? sb.rpc('visitor_stats', { p_restaurant_id: null, p_from: from ? from.toISOString() : null, p_to: null }) : Promise.resolve(null), loadBilling()]);
   if (view !== 'reports') return;
   if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
   const rows = data || [], K = n => Math.round(n).toLocaleString('en-US');
@@ -264,15 +281,10 @@ function card(r) {
     ${billLine(r.id)}
     <div class="links">
       <a href="${esc(site)}" target="_blank" rel="noopener">🌐 صفحة الزبائن</a>
-      <button data-act="panel" data-id="${esc(r.id)}">🧾 لوحة المطعم</button>
+      ${can('team.manage') ? `<button data-act="panel" data-id="${esc(r.id)}">🧾 لوحة المطعم</button>` : ''}
       <button data-act="copy" data-t="${esc(site)}">📋 نسخ الرابط</button>
     </div>
-    <div class="links">
-      <button data-act="billing" data-id="${esc(r.id)}">💰 الفوترة</button>
-      <button data-act="team" data-id="${esc(r.id)}">👥 الفريق</button>
-      <button data-act="edit" data-id="${esc(r.id)}">✏️ تعديل</button>
-      <button data-act="toggle" data-id="${esc(r.id)}">${r.status === 'active' ? '⏸ إيقاف' : '▶ تفعيل'}</button>
-    </div>
+    ${(() => { const b = [can('billing.read') ? `<button data-act="billing" data-id="${esc(r.id)}">💰 الفوترة</button>` : '', can('team.manage') ? `<button data-act="team" data-id="${esc(r.id)}">👥 الفريق</button>` : '', can('restaurants.write') ? `<button data-act="edit" data-id="${esc(r.id)}">✏️ تعديل</button>` : '', can('restaurants.status') ? `<button data-act="toggle" data-id="${esc(r.id)}">${r.status === 'active' ? '⏸ إيقاف' : '▶ تفعيل'}</button>` : ''].filter(Boolean); return b.length ? `<div class="links">${b.join('')}</div>` : ''; })()}
   </article>`;
 }
 
@@ -314,6 +326,7 @@ function toDateInput(v) { const d = new Date(v), p = n => String(n).padStart(2, 
 const fdate = v => v ? toDateInput(v) : '—';
 
 async function loadBilling() {
+  if (!can('billing.read')) { billing = {}; billingErr = ''; return; }
   const { data, error } = await sb.rpc('platform_billing_overview');
   billing = {};
   if (error) { billingErr = niceError(error); return; }
@@ -342,12 +355,14 @@ function billLine(rid) {
   return `<div class="bill"><span class="bill-m">${main}</span>${extra}</div>`;
 }
 function alertsHTML() {
+  if (!can('billing.read')) return '';
   if (billingErr) return `<div class="err" style="margin:0 0 14px">${esc(billingErr)}</div>`;
   const al = rests.filter(r => r.status === 'active').map(r => ({ r, d: dueInfo(billing[r.id]) })).filter(x => x.d && x.d.alert);
   if (!al.length) return '';
   return `<div class="hint" style="margin:0 0 14px"><b>تنبيهات الاشتراكات</b>${al.map(x => `<div>• ${esc(x.r.name)}: ${x.d.text}</div>`).join('')}</div>`;
 }
 function billingReportHTML() {
+  if (!can('billing.read')) return '';
   if (billingErr) return `<div class="err" style="margin-top:14px">${esc(billingErr)}</div>`;
   const act = rests.filter(r => r.status === 'active');
   const bs = act.map(r => ({ r, b: billing[r.id] })).filter(x => x.b);
@@ -371,6 +386,7 @@ function billingReportHTML() {
 }
 
 function visitorsReportHTML(res) {
+  if (res === null) return '';
   if (!res || res.error || !res.data) {
     const m = res && res.error ? String(res.error.message || '') : '';
     return `<div class="hint" style="margin-top:14px">تعذر تحميل إحصاءات الزوار${/visitor_stats|schema cache/i.test(m) ? ' (شغّل ملف step9_analytics.sql أولاً).' : '.'}</div>`;
@@ -395,17 +411,12 @@ function visitorsReportHTML(res) {
     <p class="sub" style="margin:10px 0 0">${peak ? 'أكثر الساعات زيارة: ' + peak + ' • ' : ''}📱 جوال ${fmt(dev('mobile'))} • 💻 حاسوب ${fmt(dev('desktop'))}</p>
     <p class="sub" style="margin:6px 0 0">الزوار مجهولون ويُحتفظ بآخر 90 يوماً فقط. العدد تقريبي لأن الجهاز الذي يمسح بياناته يُحسب مرتين.</p></div>`;
 }
-async function billingSheet(id) {
-  const r = rests.find(x => x.id === id); if (!r) return;
-  await loadBilling();
-  const b = billing[id];
-  if (!b) { openSheet('الفوترة — ' + r.name, `<div class="err">${esc(billingErr || 'لا توجد بيانات فوترة لهذا المطعم.')}</div>`); return; }
-  const sum = b.billing_mode === 'subscription'
-    ? `<p class="sub" style="margin:0 0 4px">قيمة الاشتراك: <b>${fmt(b.subscription_amount_sdg)}</b> SDG (${CYCLES[b.billing_cycle] || ''}). التسوية تسجّل دفعة الاشتراك وتجدّد موعد الاستحقاق.</p>`
-    : `<p class="sub" style="margin:0 0 4px">مستحقات غير مسوّاة: <b>${fmt(b.unsettled_fee_sdg)}</b> SDG — ${fmt(b.unsettled_meals)} وجبة من ${fmt(b.unsettled_orders)} طلب مكتمل.</p>`;
-  const noOrders = b.billing_mode === 'per_meal' && !Number(b.unsettled_orders);
-  openSheet('الفوترة — ' + r.name, `
-    <div class="hint" style="margin-top:6px">هذه الإعدادات يراها مالك المطعم والمحاسب للقراءة فقط، ولا يعدّلها أحد غيرك.</div>
+function billForm(b) {
+  if (!can('billing.edit')) {
+    return `<div class="hint" style="margin-top:6px">إعدادات الفوترة للقراءة فقط، ويعدّلها مالك المنصة.</div>
+      <p class="sub" style="margin:8px 0">${b.billing_mode === 'subscription' ? `اشتراك ${CYCLES[b.billing_cycle] || ''} — ${fmt(b.subscription_amount_sdg)} SDG • التجديد: ${fdate(b.next_due_at)}` : `${fmt(b.per_meal_fee_sdg)} SDG لكل وجبة`}</p>`;
+  }
+  return `    <div class="hint" style="margin-top:6px">هذه الإعدادات يراها مالك المطعم والمحاسب للقراءة فقط، ولا يعدّلها أحد غيرك.</div>
     <form id="bf">
       <div class="field"><label>نوع الحساب</label><select id="bm"><option value="per_meal">مبلغ ثابت لكل وجبة</option><option value="subscription">اشتراك</option></select></div>
       <div id="bm_pm"><div class="field"><label>الرسم لكل وجبة (SDG)</label><input id="bfee" type="number" min="0" step="1" dir="ltr" value="${esc(b.per_meal_fee_sdg)}"></div></div>
@@ -416,18 +427,31 @@ async function billingSheet(id) {
       </div>
       <div id="berr"></div>
       <button class="btn block" id="bbtn" style="margin-top:16px">حفظ الإعدادات</button>
-    </form>
+    </form>`;
+}
+async function billingSheet(id) {
+  const r = rests.find(x => x.id === id); if (!r) return;
+  await loadBilling();
+  const b = billing[id];
+  if (!b) { openSheet('الفوترة — ' + r.name, `<div class="err">${esc(billingErr || 'لا توجد بيانات فوترة لهذا المطعم.')}</div>`); return; }
+  const sum = b.billing_mode === 'subscription'
+    ? `<p class="sub" style="margin:0 0 4px">قيمة الاشتراك: <b>${fmt(b.subscription_amount_sdg)}</b> SDG (${CYCLES[b.billing_cycle] || ''}). التسوية تسجّل دفعة الاشتراك وتجدّد موعد الاستحقاق.</p>`
+    : `<p class="sub" style="margin:0 0 4px">مستحقات غير مسوّاة: <b>${fmt(b.unsettled_fee_sdg)}</b> SDG — ${fmt(b.unsettled_meals)} وجبة من ${fmt(b.unsettled_orders)} طلب مكتمل.</p>`;
+  const noOrders = b.billing_mode === 'per_meal' && !Number(b.unsettled_orders);
+  openSheet('الفوترة — ' + r.name, `
+    ${billForm(b)}
     <div class="card" style="margin-top:18px;padding:14px">
       <h3 style="margin:0 0 6px;font-size:16px">التسوية والتحصيل</h3>
       ${sum}
       <p class="sub" style="margin:0">آخر تسوية: ${fdate(b.last_settled_at)}${b.billing_mode === 'subscription' ? ' — موعد التجديد: ' + fdate(b.next_due_at) : ''}</p>
-      <div class="field"><label>ملاحظة (اختياري)</label><input id="snote" maxlength="200"></div>
+      ${can('billing.settle') ? `      <div class="field"><label>ملاحظة (اختياري)</label><input id="snote" maxlength="200"></div>
       <button class="btn green block" id="sbtn" style="margin-top:12px" ${noOrders ? 'disabled' : ''}>✅ تسوية / تحصيل الفترة</button>
       ${noOrders ? '<small class="sub">لا توجد طلبات مكتملة للتسوية الآن.</small>' : ''}
-      <small class="sub" style="display:block;margin-top:6px">احفظ الإعدادات أولاً إن غيّرتها، فالتسوية تستخدم القيم المحفوظة.</small>
+      <small class="sub" style="display:block;margin-top:6px">احفظ الإعدادات أولاً إن غيّرتها، فالتسوية تستخدم القيم المحفوظة.</small>` : '<small class="sub">لا تملك صلاحية التسوية والتحصيل.</small>'}
     </div>
     <h3 style="margin:18px 0 4px;font-size:16px">آخر التسويات</h3><div id="shist"><div class="sub">جاري التحميل…</div></div>`);
 
+  if ($('#bf')) {
   $('#bm').value = b.billing_mode; $('#bc').value = b.billing_cycle;
   const sync = () => { const sub = $('#bm').value === 'subscription'; $('#bm_sub').style.display = sub ? '' : 'none'; $('#bm_pm').style.display = sub ? 'none' : ''; };
   $('#bm').addEventListener('change', sync); sync();
@@ -449,7 +473,8 @@ async function billingSheet(id) {
     toast('✅ تم حفظ إعدادات الفوترة'); await load(); billingSheet(id);
   });
 
-  $('#sbtn').addEventListener('click', async () => {
+  }
+  if ($('#sbtn')) $('#sbtn').addEventListener('click', async () => {
     const msg = b.billing_mode === 'subscription'
       ? `تسجيل دفعة اشتراك ${fmt(b.subscription_amount_sdg)} SDG لمطعم «${r.name}» وتجديد الموعد؟`
       : `تسوية ${fmt(b.unsettled_fee_sdg)} SDG (${fmt(b.unsettled_meals)} وجبة من ${fmt(b.unsettled_orders)} طلب) لمطعم «${r.name}»؟ سيُصفَّر الرصيد المستحق.`;
@@ -467,6 +492,86 @@ async function billingSheet(id) {
   box.innerHTML = (h.data || []).map(x => `<div class="hrow"><b>${fmt(x.amount_sdg)} SDG</b> — ${fdate(x.created_at)}
     <small>${x.kind === 'subscription' ? 'دفعة اشتراك' : fmt(x.meals_count) + ' وجبة من ' + fmt(x.orders_count) + ' طلب'}${x.note ? ' — ' + esc(x.note) : ''}</small></div>`).join('')
     || '<div class="sub">لا توجد تسويات بعد.</div>';
+}
+
+/* ---- فريق المنصة (للمالك) ---- */
+const ROLE_HELP = { owner: 'كل شيء بما فيه الفريق والفوترة وسجل التدقيق', ops: 'يتابع المطاعم والطلبات والزوار (قراءة فقط)', finance: 'يتابع الفوترة والتقارير ويُجري التسوية والتحصيل، دون تعديل الرسوم', data_entry: 'يضيف المطاعم ويعدّل بياناتها دون إيقافها ودون أي اطلاع مالي' };
+async function renderStaff() {
+  const box = $('#vbody'); box.innerHTML = '<div class="spin">جاري التحميل…</div>';
+  const [{ data, error }, me] = await Promise.all([sb.rpc('platform_staff_list'), sb.auth.getUser()]);
+  if (view !== 'staff') return;
+  if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  staff = data || []; const myEmail = (me && me.data && me.data.user && me.data.user.email || '').toLowerCase();
+  box.innerHTML = `<div class="bar"><h2>فريق المنصة</h2><button class="btn" data-act="sadd">＋ إضافة موظف</button></div>
+    <div class="card">${staff.map(m => `<div class="mem"><div class="grow"><b>${esc(m.display_name || m.email)}${String(m.email).toLowerCase() === myEmail ? ' <span class="tag">أنت</span>' : ''}</b><small dir="ltr">${esc(m.email)}</small></div>
+      <select data-act="srole" data-uid="${esc(m.user_id)}">${Object.entries(PLATFORM_ROLES).map(([k, v]) => `<option value="${k}" ${k === m.role ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="btn sm ${m.is_active ? 'danger' : ''}" data-act="sactive" data-uid="${esc(m.user_id)}">${m.is_active ? 'تعطيل' : 'تفعيل'}</button></div>`).join('') || '<p class="sub">لا يوجد موظفون.</p>'}</div>
+    <div class="hint" style="margin-top:12px"><b>صلاحيات الأدوار:</b>${Object.keys(PLATFORM_ROLES).map(k => `<div>• ${esc(PLATFORM_ROLES[k])}: ${esc(ROLE_HELP[k])}</div>`).join('')}<div>• التعطيل يمنع الدخول فوراً ولا يحذف السجل.</div></div>`;
+}
+function staffSheet() {
+  openSheet('إضافة موظف للمنصة', `<form id="sf">
+    <div class="field"><label>الاسم</label><input id="sn" maxlength="80"></div>
+    <div class="field"><label>البريد</label><input id="se" type="email" required dir="ltr" placeholder="name@example.com"></div>
+    <div class="field"><label>كلمة مرور مؤقتة (8 أحرف فأكثر)</label><input id="sp" type="text" required minlength="8" dir="ltr" autocomplete="off"></div>
+    <div class="field"><label>الدور</label><select id="sr">${Object.entries(PLATFORM_ROLES).filter(([k]) => k !== 'owner').map(([k, v]) => `<option value="${k}">${v} — ${esc(ROLE_HELP[k])}</option>`).join('')}<option value="owner">${PLATFORM_ROLES.owner} — ${esc(ROLE_HELP.owner)}</option></select></div>
+    <div id="serr"></div><button class="btn block" id="sbtn2" style="margin-top:14px">إنشاء وإضافة</button>
+    <div class="hint">سلّم البريد وكلمة المرور للموظف ليغيّرها من «حسابي». إن كان الحساب موجوداً فلن تتغير كلمة مروره.</div></form>`);
+  $('#sf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#sbtn2'), email = $('#se').value.trim(), pw = $('#sp').value;
+    const show = m => { $('#serr').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    if (pw.length < 8) return show('كلمة المرور 8 أحرف على الأقل.');
+    if ($('#sr').value === 'owner' && !confirm('المالك يملك كل الصلاحيات. تأكيد إضافة مالك جديد للمنصة؟')) return;
+    b.disabled = true; b.textContent = 'جاري الإنشاء…';
+    try {
+      const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const su = await tmp.auth.signUp({ email, password: pw });
+      if (su.error && !/already registered/i.test(su.error.message)) throw su.error;
+      const { error } = await sb.rpc('platform_staff_add', { p_email: email, p_role: $('#sr').value, p_name: $('#sn').value.trim() });
+      if (error) throw error;
+      closeSheet(); toast('✅ تمت إضافة الموظف'); renderStaff();
+    } catch (e) { b.disabled = false; b.textContent = 'إنشاء وإضافة'; show(niceError(e)); }
+  });
+}
+async function staffSet(uid, role, active) {
+  const { error } = await sb.rpc('platform_staff_set', { p_user_id: uid, p_role: role, p_active: active, p_name: null });
+  if (error) { toast(niceError(error), true); return false; }
+  toast('✅ تم الحفظ'); return true;
+}
+document.addEventListener('change', async ev => {
+  const t = ev.target.closest && ev.target.closest('select[data-act=srole]'); if (!t) return;
+  const m = staff.find(x => x.user_id === t.dataset.uid); if (!m) return;
+  await staffSet(m.user_id, t.value, m.is_active); renderStaff();
+});
+
+/* ---- سجل التدقيق (للمالك) ---- */
+const ACTION_LBL = { restaurant_create: 'إنشاء مطعم', restaurant_status: 'تغيير حالة مطعم', restaurant_update: 'تعديل مطعم', billing_update: 'تعديل إعدادات الفوترة', settle: 'تسوية / تحصيل', staff_add: 'إضافة موظف منصة', staff_update: 'تعديل موظف منصة' };
+const FIELD_LBL = { billing_mode: 'نوع الحساب', billing_cycle: 'الدورة', subscription_amount_sdg: 'قيمة الاشتراك', per_meal_fee_sdg: 'رسم الوجبة', next_due_at: 'موعد التجديد' };
+const VAL_LBL = { per_meal: 'لكل وجبة', subscription: 'اشتراك', monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي', active: 'نشط', suspended: 'موقوف', true: 'فعّال', false: 'معطّل' };
+function auditDetail(x) {
+  const d = x.details || {}, v = a => a === null || a === undefined ? '—' : (VAL_LBL[String(a)] || (typeof a === 'string' && /^\d{4}-\d\d-\d\dT/.test(a) ? a.slice(0, 10) : String(a)));
+  const ch = a => Array.isArray(a) ? `${v(a[0])} ← ${v(a[1])}` : v(a);
+  switch (x.action) {
+    case 'restaurant_create': return `${d.name} (/r/${d.slug})`;
+    case 'restaurant_status': return `${v(d.from)} ← ${v(d.to)}`;
+    case 'restaurant_update': return [d.name && d.name[0] !== d.name[1] ? 'الاسم: ' + ch(d.name) : '', d.slug && d.slug[0] !== d.slug[1] ? 'الرابط: ' + ch(d.slug) : ''].filter(Boolean).join(' • ');
+    case 'billing_update': return Object.entries(d).map(([k, a]) => `${FIELD_LBL[k] || k}: ${ch(a)}`).join(' • ');
+    case 'settle': return `${fmt(d.amount_sdg)} SDG — ${d.kind === 'subscription' ? 'دفعة اشتراك' : fmt(d.meals_count) + ' وجبة من ' + fmt(d.orders_count) + ' طلب'}${d.note ? ' — ' + d.note : ''}`;
+    case 'staff_add': return `${d.email} — ${PLATFORM_ROLES[d.role] || d.role}`;
+    case 'staff_update': return `${d.email}: ${d.role && d.role[0] !== d.role[1] ? 'الدور ' + (PLATFORM_ROLES[d.role[0]] || d.role[0]) + ' ← ' + (PLATFORM_ROLES[d.role[1]] || d.role[1]) : ''}${d.active && d.active[0] !== d.active[1] ? ' الحالة ' + ch(d.active) : ''}`;
+    default: return JSON.stringify(d);
+  }
+}
+async function renderAudit() {
+  const box = $('#vbody'); box.innerHTML = '<div class="spin">جاري التحميل…</div>';
+  const { data, error } = await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(auditLimit);
+  if (view !== 'audit') return;
+  if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  const rn = id => { const r = rests.find(x => x.id === id); return r ? r.name : ''; };
+  const t = v => { const d = new Date(v), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  box.innerHTML = `<div class="bar"><h2>سجل التدقيق</h2></div><div class="card">${(data || []).map(x => `<div class="arow"><b>${esc(ACTION_LBL[x.action] || x.action)}${x.restaurant_id && rn(x.restaurant_id) ? ' — ' + esc(rn(x.restaurant_id)) : ''}</b>
+      <div>${esc(auditDetail(x))}</div><small>${esc(t(x.at))} • ${esc(x.actor_email || '—')} (${esc(PLATFORM_ROLES[x.actor_role] || x.actor_role || '—')})</small></div>`).join('') || '<p class="sub">لا توجد عمليات مسجّلة بعد.</p>'}</div>
+    ${(data || []).length >= auditLimit ? '<button class="btn block ghost" data-act="amore" style="margin-top:12px">عرض أقدم</button>' : ''}
+    <p class="sub" style="text-align:center;margin-top:10px">يسجَّل هنا: إنشاء المطاعم وتعديلها وإيقافها، وتعديل الفوترة، والتسويات، وتغييرات فريق المنصة. لا يمكن تعديل السجل أو حذفه.</p>`;
 }
 
 /* ---- الفريق ---- */
@@ -525,6 +630,13 @@ document.addEventListener('click', async ev => {
   else if (a === 'edit' && r) restForm(r);
   else if (a === 'team') teamSheet(t.dataset.id);
   else if (a === 'billing') billingSheet(t.dataset.id);
+  else if (a === 'sadd') staffSheet();
+  else if (a === 'amore') { auditLimit += 100; renderAudit(); }
+  else if (a === 'sactive') {
+    const m = staff.find(x => x.user_id === t.dataset.uid); if (!m) return;
+    if (m.is_active && !confirm('تعطيل ' + (m.display_name || m.email) + '؟ سيُمنع من الدخول فوراً.')) return;
+    if (await staffSet(m.user_id, m.role, !m.is_active)) renderStaff();
+  }
   else if (a === 'close') closeSheet();
   else if (a === 'closebg') { if (ev.target === t) closeSheet(); }
   else if (a === 'copy') { try { await navigator.clipboard.writeText(t.dataset.t); toast('تم نسخ الرابط'); } catch (_) { prompt('انسخ الرابط:', t.dataset.t); } }
