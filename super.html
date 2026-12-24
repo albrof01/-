@@ -234,13 +234,14 @@ function render() {
     <button class="icon-btn" data-act="account">حسابي</button>
     <button class="icon-btn" data-act="logout">خروج</button></div></header>
   <main>
-    <div class="tabs">${[['rests', '🍽️ المطاعم', true], ['reports', '📊 تقارير المنصة', can('orders.read') || can('analytics.read') || can('billing.read')], ['staff', '👥 فريق المنصة', can('team.manage')], ['audit', '📜 سجل التدقيق', can('audit.read')]].filter(x => x[2]).map(x => `<button class="${view === x[0] ? 'on' : ''}" data-act="view" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="tabs">${[['rests', '🍽️ المطاعم', true], ['reports', '📊 تقارير المنصة', can('orders.read') || can('analytics.read') || can('billing.read')], ['staff', '👥 فريق المنصة', can('team.manage')], ['drivers', '🛵 الكباتن', can('drivers.read')], ['audit', '📜 سجل التدقيق', can('audit.read')]].filter(x => x[2]).map(x => `<button class="${view === x[0] ? 'on' : ''}" data-act="view" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div id="vbody"></div>
   </main>
   <div class="pfoot">${window.platformFooterHTML ? platformFooterHTML('ar') : ''}</div>`;
   { const st = document.getElementById('pfst') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pfst' })); st.textContent = window.PFOOT_CSS || ''; }
   if (view === 'reports') return renderReports();
   if (view === 'staff') return renderStaff();
+  if (view === 'drivers') return renderDrivers();
   if (view === 'audit') return renderAudit();
   $('#vbody').innerHTML = `<div class="bar"><h2>المطاعم</h2>${can('restaurants.write') ? '<button class="btn" data-act="add">＋ إضافة مطعم</button>' : ''}</div>
     ${alertsHTML()}<div class="grid">${rests.map(card).join('') || '<div class="card">لا توجد مطاعم.</div>'}</div>`;
@@ -543,8 +544,52 @@ document.addEventListener('change', async ev => {
   await staffSet(m.user_id, t.value, m.is_active); renderStaff();
 });
 
+/* ---- الكباتن ---- */
+let drivers = [];
+const DRIVER_ST = { available: '🟢 متاح', busy: '🟠 مشغول', offline: '⚪ غير متصل' };
+async function renderDrivers() {
+  const box = $('#vbody'); box.innerHTML = '<div class="spin">جاري التحميل…</div>';
+  const { data, error } = await sb.rpc('driver_list');
+  if (view !== 'drivers') return;
+  if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
+  drivers = data || []; const manage = can('drivers.manage');
+  box.innerHTML = `<div class="bar"><h2>الكباتن</h2>${manage ? '<button class="btn" data-act="dadd">＋ إضافة كابتن</button>' : ''}</div>
+    <p class="sub">رابط دخول الكابتن: <b dir="ltr">${esc(base() + 'driver.html')}</b></p>
+    <button class="btn sm" data-act="drefresh">⟳ تحديث</button>
+    <div class="card" style="margin-top:10px">${drivers.map(d => `<div class="mem" style="flex-wrap:wrap"><div class="grow"><b>${esc(d.name)}</b>
+      <small dir="ltr">${esc(d.phone || d.email)}</small>
+      <small>${d.is_active ? DRIVER_ST[d.status] || '' : '⛔ معطّل'} • طلبات حالية: ${fmt(d.active_orders)} • سلّم اليوم: ${fmt(d.delivered_today)}</small></div>
+      ${manage ? `<button class="btn sm" data-act="dedit" data-uid="${esc(d.user_id)}">تعديل</button>
+      <button class="btn sm ${d.is_active ? 'danger' : ''}" data-act="dactive" data-uid="${esc(d.user_id)}">${d.is_active ? 'تعطيل' : 'تفعيل'}</button>` : ''}</div>`).join('') || '<p class="sub">لا يوجد كباتن بعد.</p>'}</div>`;
+}
+function driverSheet(d) {
+  openSheet(d ? 'تعديل كابتن' : 'إضافة كابتن', `<form id="df">
+    <div class="field"><label>الاسم</label><input id="dn" required maxlength="80" value="${esc(d ? d.name : '')}"></div>
+    <div class="field"><label>الهاتف</label><input id="dp" maxlength="30" dir="ltr" inputmode="tel" value="${esc(d ? d.phone : '')}"></div>
+    ${d ? '' : `<div class="field"><label>البريد</label><input id="de" type="email" required dir="ltr"></div>
+    <div class="field"><label>كلمة مرور مؤقتة (8 أحرف فأكثر)</label><input id="dw" type="text" required minlength="8" dir="ltr" autocomplete="off"></div>`}
+    <div id="derr"></div><button class="btn block" id="dsave" style="margin-top:14px">حفظ</button>
+    ${d ? '' : '<div class="hint">سلّم البريد وكلمة المرور للكابتن. إن كان الحساب موجوداً فلن تتغير كلمة مروره.</div>'}</form>`);
+  $('#df').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('#dsave'), name = $('#dn').value.trim(), phone = $('#dp').value.trim(); b.disabled = true;
+    try {
+      let res;
+      if (d) res = await sb.rpc('driver_set', { p_user_id: d.user_id, p_name: name, p_phone: phone, p_active: d.is_active });
+      else {
+        const email = $('#de').value.trim();
+        const tmp = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+        const su = await tmp.auth.signUp({ email, password: $('#dw').value });
+        if (su.error && !/already registered/i.test(su.error.message)) throw su.error;
+        res = await sb.rpc('driver_add', { p_email: email, p_name: name, p_phone: phone });
+      }
+      if (res.error) throw res.error;
+      closeSheet(); toast('✅ تم الحفظ'); renderDrivers();
+    } catch (e) { b.disabled = false; $('#derr').innerHTML = `<div class="err">${esc(niceError(e))}</div>`; }
+  });
+}
+
 /* ---- سجل التدقيق (للمالك) ---- */
-const ACTION_LBL = { restaurant_create: 'إنشاء مطعم', restaurant_status: 'تغيير حالة مطعم', restaurant_update: 'تعديل مطعم', billing_update: 'تعديل إعدادات الفوترة', settle: 'تسوية / تحصيل', staff_add: 'إضافة موظف منصة', staff_update: 'تعديل موظف منصة' };
+const ACTION_LBL = { restaurant_create: 'إنشاء مطعم', restaurant_status: 'تغيير حالة مطعم', restaurant_update: 'تعديل مطعم', billing_update: 'تعديل إعدادات الفوترة', settle: 'تسوية / تحصيل', staff_add: 'إضافة موظف منصة', staff_update: 'تعديل موظف منصة', driver_add: 'إضافة كابتن', driver_update: 'تعديل كابتن', driver_assign: 'تعيين كابتن' };
 const FIELD_LBL = { billing_mode: 'نوع الحساب', billing_cycle: 'الدورة', subscription_amount_sdg: 'قيمة الاشتراك', per_meal_fee_sdg: 'رسم الوجبة', next_due_at: 'موعد التجديد' };
 const VAL_LBL = { per_meal: 'لكل وجبة', subscription: 'اشتراك', monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي', active: 'نشط', suspended: 'موقوف', true: 'فعّال', false: 'معطّل' };
 function auditDetail(x) {
@@ -558,6 +603,9 @@ function auditDetail(x) {
     case 'settle': return `${fmt(d.amount_sdg)} SDG — ${d.kind === 'subscription' ? 'دفعة اشتراك' : fmt(d.meals_count) + ' وجبة من ' + fmt(d.orders_count) + ' طلب'}${d.note ? ' — ' + d.note : ''}`;
     case 'staff_add': return `${d.email} — ${PLATFORM_ROLES[d.role] || d.role}`;
     case 'staff_update': return `${d.email}: ${d.role && d.role[0] !== d.role[1] ? 'الدور ' + (PLATFORM_ROLES[d.role[0]] || d.role[0]) + ' ← ' + (PLATFORM_ROLES[d.role[1]] || d.role[1]) : ''}${d.active && d.active[0] !== d.active[1] ? ' الحالة ' + ch(d.active) : ''}`;
+    case 'driver_add': return `${d.name} (${d.email})`;
+    case 'driver_update': return `${d.name}${d.active && d.active[0] !== d.active[1] ? ' — الحالة ' + ch(d.active) : ''}`;
+    case 'driver_assign': return `طلب #${d.order_number} — ${d.driver}`;
     default: return JSON.stringify(d);
   }
 }
@@ -631,6 +679,15 @@ document.addEventListener('click', async ev => {
   else if (a === 'team') teamSheet(t.dataset.id);
   else if (a === 'billing') billingSheet(t.dataset.id);
   else if (a === 'sadd') staffSheet();
+  else if (a === 'drefresh') renderDrivers();
+  else if (a === 'dadd') driverSheet();
+  else if (a === 'dedit') driverSheet(drivers.find(x => x.user_id === t.dataset.uid));
+  else if (a === 'dactive') {
+    const d = drivers.find(x => x.user_id === t.dataset.uid); if (!d) return;
+    if (d.is_active && !confirm('تعطيل ' + d.name + '؟ لن يستطيع استلام طلبات.')) return;
+    const { error } = await sb.rpc('driver_set', { p_user_id: d.user_id, p_name: d.name, p_phone: d.phone, p_active: !d.is_active });
+    if (error) return toast(niceError(error), true); toast('✅ تم الحفظ'); renderDrivers();
+  }
   else if (a === 'amore') { auditLimit += 100; renderAudit(); }
   else if (a === 'sactive') {
     const m = staff.find(x => x.user_id === t.dataset.uid); if (!m) return;
