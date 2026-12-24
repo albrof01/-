@@ -189,6 +189,12 @@ async function refresh() {
       if (fresh.length) { beep(); toast(`🔔 طلب جديد #${fresh[0].order_number} من ${fresh[0].restaurant_name}${fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''}`); }
     }
     ORDERS = list;
+    const [op, me] = await Promise.all([sb.rpc('driver_open_orders'), sb.rpc('my_driver')]);
+    if (me.data) ME = me.data;
+    const open = op.error ? [] : (op.data || []);
+    if (ME.status === 'available' && open.some(o => !OPEN_SEEN.has(o.id))) { beep(); toast('🔔 يوجد طلب متاح'); }
+    if (ME.status === 'available') open.forEach(o => OPEN_SEEN.add(o.id));
+    OPEN = open;
     if (TAB === 'today') {
       const [t, s] = await Promise.all([sb.rpc('driver_orders', { p_scope: 'today' }), sb.rpc('driver_summary')]);
       if (t.error) throw t.error; if (s.error) throw s.error;
@@ -229,6 +235,15 @@ function orderCard(o) {
       ${assigned ? `<button class="btn wide" data-act="pickup" data-id="${esc(o.id)}">📦 استلمت الطلب من المطعم</button>` : ''}
       ${picked ? `<button class="btn green wide" data-act="deliver" data-id="${esc(o.id)}">✅ سلّمت الطلب</button>` : ''}</div>`}</div>`;
 }
+let OPEN = [];
+const OPEN_SEEN = new Set();
+function openCard(o) {
+  return `<div class="card ord"><div class="row"><h3>${esc(o.restaurant_name)} <small>#${esc(o.order_number)}</small></h3><span class="chip">متاح</span></div>
+    <div style="margin-top:6px">${esc(String(o.destination || '').replace(/^GPS - /, '📍 موقع GPS ').replace(/—\s*$/, ''))}</div>
+    <div class="sum"><span>التوصيل</span><span>${fmt(o.delivery_fee_sdg)}</span></div>
+    <div class="sum total"><span>المطلوب من الزبون</span><span>${fmt(o.total_sdg)} SDG</span></div>
+    <div class="acts"><button class="btn wide" data-act="accept" data-id="${esc(o.id)}" ${ME.status === 'available' ? '' : 'disabled'}>${ME.status === 'available' ? '✋ قبول الطلب' : 'حوّل حالتك إلى متاح للقبول'}</button></div></div>`;
+}
 function summaryHTML() {
   if (!SUMMARY) return '<div class="empty">جاري التحميل…</div>';
   const rs = SUMMARY.restaurants || [];
@@ -248,7 +263,7 @@ function render() {
       <div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
       <div class="tabs"><button class="${TAB === 'active' ? 'on' : ''}" data-act="tab" data-t="active">الطلبات${active ? ' (' + active + ')' : ''}</button><button class="${TAB === 'today' ? 'on' : ''}" data-act="tab" data-t="today">اليوم</button></div>
       ${TAB === 'active'
-        ? (ORDERS.map(orderCard).join('') || '<div class="empty">لا توجد طلبات معيَّنة لك الآن.<br>سيصلك تنبيه عند تعيين طلب جديد.</div>')
+        ? (ORDERS.map(orderCard).join('') + OPEN.map(openCard).join('') || '<div class="empty">لا توجد طلبات الآن.<br>سيصلك تنبيه عند توفر طلب.</div>')
         : summaryHTML() + (TODAY.length ? '<h3 style="margin:14px 2px 8px">طلبات اليوم</h3>' + TODAY.map(orderCard).join('') : '')}
     </div>`;
 }
@@ -279,6 +294,12 @@ document.addEventListener('click', async ev => {
   }
   else if (a === 'pickup') { t.disabled = true; if (!(await advance(id, 'picked_up'))) t.disabled = false; else toast('✅ تم تسجيل الاستلام'); }
   else if (a === 'deliver') deliverSheet(id);
+  else if (a === 'accept') {
+    t.disabled = true;
+    const { error } = await sb.rpc('driver_accept', { p_order_id: id });
+    if (error) toast(niceError(error), true); else toast('✅ الطلب صار لك');
+    await refresh(); render();
+  }
   else if (a === 'pay') {
     document.querySelectorAll('.pay button').forEach(b => b.classList.toggle('on', b === t));
     window._pay = t.dataset.p; $('#cashbox').classList.toggle('hidden', t.dataset.p !== 'cash'); $('#dbtn').disabled = false;
