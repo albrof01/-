@@ -178,6 +178,11 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-
 .pw-wrap{position:relative}.pw-wrap input{padding-right:48px}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;line-height:1;padding:8px;cursor:pointer;opacity:.75}
 .pw-eye.on{opacity:1}
+.cu-total{background:var(--ink);color:#fff;border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}.cu-total b{display:block;font-size:26px}
+.cu{padding:12px 14px}.cu-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.cu-head a{color:var(--brand);direction:ltr;text-decoration:none}
+.cu-due{font-size:20px;font-weight:800}.cu-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.cu-row small{display:block;color:var(--muted)}.cu-row b{white-space:nowrap}.cu h4{margin:12px 0 0;font-size:14px}
+label.cu-row{justify-content:flex-start;align-items:center}label.cu-row b{margin-inline-start:auto}
 </style>
 </head>
 <body>
@@ -245,6 +250,7 @@ let booted = false;
 
 const canManage = () => cur && ['owner', 'manager'].includes(cur.role);
 const canReport = () => cur && ['owner', 'accountant'].includes(cur.role);
+const canCustody = () => cur && ['owner', 'manager', 'accountant'].includes(cur.role);
 const canAct = () => cur && ['owner', 'manager', 'staff'].includes(cur.role);
 
 /* ============ الصوت ============ */
@@ -478,7 +484,7 @@ function renderShell() {
   </div></header>
   <div id="openbar"></div>
   <main id="main"></main>
-  <nav class="nav">${[['orders','🧾','الطلبات',true],['chat','💬','الدردشة',canAct()],['menu','🍕','المنيو',canManage()],['extras','🏷️','العروض',canManage()],['reports','📊','التقارير',canReport()],['settings','⚙️','الإعدادات',canManage()]].filter(x=>x[3]).map(x=>`<button data-act="tab" data-tab="${x[0]}" id="nav-${x[0]}"><span>${x[1]}</span>${x[2]}${x[0]==='orders'?'<i class="cnt hidden" id="navcnt">0</i>':x[0]==='chat'?'<i class="cnt hidden" id="chatcnt">0</i>':''}</button>`).join('')}
+  <nav class="nav">${[['orders','🧾','الطلبات',true],['chat','💬','الدردشة',canAct()],['menu','🍕','المنيو',canManage()],['extras','🏷️','العروض',canManage()],['captains','🛵','الكباتن',canCustody()],['reports','📊','التقارير',canReport()],['settings','⚙️','الإعدادات',canManage()]].filter(x=>x[3]).map(x=>`<button data-act="tab" data-tab="${x[0]}" id="nav-${x[0]}"><span>${x[1]}</span>${x[2]}${x[0]==='orders'?'<i class="cnt hidden" id="navcnt">0</i>':x[0]==='chat'?'<i class="cnt hidden" id="chatcnt">0</i>':''}</button>`).join('')}
   </nav>
   <div class="pfoot">${window.platformFooterHTML ? platformFooterHTML('ar') : ''}</div>`;
   const rs = $('#rsel'); if (rs) rs.addEventListener('change', () => selectRestaurant(rs.value));
@@ -495,10 +501,10 @@ function renderOpenBar() {
        ${canManage() ? `<button data-act="toggle-open">${open ? 'إغلاق' : 'فتح'}</button>` : ''}</div></div>`;
 }
 function renderTab() {
-  const ok = { orders: true, chat: canAct(), menu: canManage(), extras: canManage(), settings: canManage(), reports: canReport() };
+  const ok = { orders: true, chat: canAct(), menu: canManage(), extras: canManage(), settings: canManage(), reports: canReport(), captains: canCustody() };
   if (!ok[tab]) tab = 'orders';
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  if (tab === 'settings') renderSettings(); else if (tab === 'menu') renderMenu(); else if (tab === 'chat') renderChatTab(); else if (tab === 'extras') renderExtras(); else if (tab === 'reports') renderReports(); else renderOrders();
+  if (tab === 'settings') renderSettings(); else if (tab === 'menu') renderMenu(); else if (tab === 'chat') renderChatTab(); else if (tab === 'extras') renderExtras(); else if (tab === 'reports') renderReports(); else if (tab === 'captains') renderCaptains(); else renderOrders();
 }
 
 /* ============ صفحة الطلبات ============ */
@@ -1142,6 +1148,95 @@ document.addEventListener('change', async ev => {
     t.value = '';
   }
 });
+
+/* ============ عهدة الكباتن ============ */
+let CU = null, cuJob = null;
+const cuRound = n => Math.round(Number(n || 0) * 100) / 100;
+function cuTime(iso) {
+  const d = new Date(iso); if (!iso || isNaN(d)) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function cuLine(o) {
+  const cash = o.cash_collected_sdg == null ? '' : ` — استلم من الزبون ${fmt(o.cash_collected_sdg)}`;
+  return `<span>طلب ${esc(o.order_number)} <small>${esc(cuTime(o.delivered_at || o.created_at))}</small><small>الإجمالي ${fmt(o.total_sdg)} − توصيل ${fmt(o.delivery_fee_sdg)}${cash}</small></span><b>${fmt(o.due_sdg)}</b>`;
+}
+const cuRows = list => list.map(o => `<div class="cu-row">${cuLine(o)}</div>`).join('');
+const cuAmount = due => due < 0 ? `للكابتن على المطعم ${fmt(-due)}` : fmt(due);
+function cuCard(d) {
+  const due = Number(d.open_due_sdg);
+  const can = CU.can_settle && (d.open_orders.length || d.unconfirmed_orders.length);
+  return `<section class="msec"><div class="cu">
+    <div class="cu-head"><div><b>${esc(d.name)}</b><br><a href="tel:${esc(d.phone || '')}">${esc(d.phone || '')}</a></div>
+      <div><small>${d.open_count} طلب للتسوية</small><div class="cu-due">${cuAmount(due)}</div></div></div>
+    ${cuRows(d.open_orders)}
+    ${d.unconfirmed_orders.length ? `<h4>⚠️ اكتملت ولم يسجل الكابتن التسليم</h4><div class="note-box">طريقة الدفع غير معروفة. اسأل الكابتن قبل ضمها للتسوية.</div>${cuRows(d.unconfirmed_orders)}` : ''}
+    ${d.in_progress_orders.length ? `<h4>🛵 في الطريق (لا تُسوّى الآن) — ${fmt(d.in_progress_due_sdg)}</h4>${cuRows(d.in_progress_orders)}` : ''}
+    ${d.transfer_orders.length ? `<h4>🏦 دُفعت تحويلاً (راجع وصول المبلغ، آخر 7 أيام)</h4>${cuRows(d.transfer_orders)}` : ''}
+    ${can ? `<button class="btn block" style="margin-top:12px" data-act="cu-open" data-id="${esc(d.driver_id)}">تسوية ${esc(d.name)}</button>` : ''}
+  </div></section>`;
+}
+async function renderCaptains() {
+  const main = $('#main'); if (!main || tab !== 'captains') return;
+  const rid = cur.id;
+  main.innerHTML = '<div class="spin">جاري تحميل عهدة الكباتن…</div>';
+  let res;
+  try { res = await sb.rpc('captain_custody', { p_restaurant_id: rid }); } catch (e) { res = { error: e }; }
+  if (!cur || cur.id !== rid || tab !== 'captains') return;
+  const head = '<div class="bar2"><h2>عهدة الكباتن</h2><button class="btn sm ghost" data-act="cu-refresh">↻ تحديث</button></div>';
+  if (res.error) { CU = null; main.innerHTML = head + `<div class="err">${esc(niceError(res.error))}</div>`; return; }
+  CU = res.data; CU.rid = rid;
+  const hist = CU.settlements.map(h => `<div class="cu-row"><span><b>${esc(h.driver_name)}</b><small>${esc(cuTime(h.settled_at))} — ${h.orders_count} طلب — ${esc(h.settled_by_name)}</small>${h.note ? `<small>💬 ${esc(h.note)}</small>` : ''}</span>
+    <span>${Number(h.due_sdg) < 0 ? `<b>دُفع للكابتن ${fmt(-h.due_sdg)}</b>` : `<b>${fmt(h.received_sdg)}</b><small>المطلوب ${fmt(h.due_sdg)}</small>${Number(h.diff_sdg) ? `<small style="color:var(--red)">${Number(h.diff_sdg) < 0 ? 'عجز' : 'زيادة'} ${fmt(Math.abs(h.diff_sdg))}</small>` : ''}`}</span></div>`).join('');
+  main.innerHTML = head
+    + `<div class="cu-total">إجمالي المطلوب من الكباتن<b>${cuAmount(Number(CU.total_due_sdg))}</b></div>`
+    + (CU.drivers.length ? CU.drivers.map(cuCard).join('') : '<div class="empty"><span>🛵</span>لا توجد عهدة مفتوحة. تظهر هنا طلبات الكابتن بعد أن يقبلها.</div>')
+    + (hist ? `<section class="msec"><div class="mh"><b>آخر التسويات</b></div><div class="cu">${hist}</div></section>` : '');
+}
+function cuTotals() {
+  const extra = [...document.querySelectorAll('.cu-extra:checked')].map(x => cuJob.d.unconfirmed_orders[x.value]);
+  const list = cuJob.d.open_orders.concat(extra);
+  cuJob.ids = list.map(o => o.id);
+  cuJob.due = cuRound(list.reduce((t, o) => t + Number(o.due_sdg), 0));
+  $('#cu_sum').textContent = `${list.length} طلب — ${cuAmount(cuJob.due)}`;
+  const inp = $('#cu_recv');
+  inp.value = Math.max(0, cuJob.due); inp.readOnly = cuJob.due < 0;
+}
+function cuSheet(id) {
+  const d = CU && CU.drivers.find(x => x.driver_id === id); if (!d) return;
+  cuJob = { d, rid: CU.rid, ref: crypto.randomUUID() };
+  openSheet('تسوية ' + d.name, `
+    <div class="cu-due" id="cu_sum"></div>
+    ${d.unconfirmed_orders.map((o, i) => `<label class="cu-row"><input type="checkbox" class="cu-extra" value="${i}">${cuLine(o)}</label>`).join('')}
+    <div class="field"><label for="cu_recv">المبلغ المستلم من الكابتن</label><input id="cu_recv" inputmode="decimal"></div>
+    <div class="field"><label for="cu_note">ملاحظة (اختياري)</label><input id="cu_note" maxlength="200"></div>
+    <div id="sh_err"></div>
+    <button class="btn block green" style="margin-top:14px" data-act="cu-save">تأكيد التسوية</button>`);
+  cuTotals();
+}
+async function cuSave(btn) {
+  const job = cuJob; if (!job) return;
+  if (!job.ids.length) return shErr('اختر طلباً واحداً على الأقل.');
+  const got = numOrNull($('#cu_recv').value);
+  if (got === null || Number.isNaN(got) || got < 0) return shErr('اكتب المبلغ المستلم أرقاماً فقط.');
+  const diff = cuRound(got - job.due);
+  if (job.due >= 0 && diff && !confirm(`${diff < 0 ? 'يوجد عجز' : 'توجد زيادة'} ${fmt(Math.abs(diff))}. تأكيد التسوية؟`)) return;
+  btn.disabled = true; shErr('');
+  let res;
+  try {
+    res = await sb.rpc('captain_settle', { p_restaurant_id: job.rid, p_driver_id: job.d.driver_id, p_order_ids: job.ids,
+      p_received: got, p_client_ref: job.ref, p_note: $('#cu_note').value });
+  } catch (e) { res = { error: e }; }
+  if (res.error) { btn.disabled = false; return shErr(niceError(res.error)); }
+  closeSheet(); toast('✅ تمت التسوية'); renderCaptains();
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act^=cu-]'); if (!t) return;
+  if (t.dataset.act === 'cu-refresh') renderCaptains();
+  else if (t.dataset.act === 'cu-open') cuSheet(t.dataset.id);
+  else if (t.dataset.act === 'cu-save') cuSave(t);
+});
+document.addEventListener('change', ev => { if (ev.target.classList && ev.target.classList.contains('cu-extra')) cuTotals(); });
 
 /* ============ الدردشة مع الزبائن ============ */
 let CH = { threads: [], open: null, msgs: [] }, chatChannel = null, chatPoll = null;
