@@ -1,0 +1,30 @@
+{
+ "id": "driver.html",
+ "name": "تطبيق الكابتن",
+ "short_name": "الكابتن",
+ "start_url": "driver.html",
+ "scope": "driver.html",
+ "display": "standalone",
+ "lang": "ar",
+ "dir": "rtl",
+ "background_color": "#1c1917",
+ "theme_color": "#1c1917",
+ "icons": [
+  {
+   "src": "driver-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "driver-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "driver-icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
