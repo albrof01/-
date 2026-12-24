@@ -7,6 +7,9 @@
 <meta name="author" content="Mohamed Saadabi">
 <title>تطبيق المندوب</title>
 <meta name="theme-color" content="#1c1917">
+<link rel="manifest" href="driver-manifest.json">
+<link rel="icon" href="driver-icon-192.png">
+<link rel="apple-touch-icon" href="driver-icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -89,6 +92,30 @@ function niceError(e) {
   if (/Could not find the function|schema cache/i.test(m)) return 'النظام غير جاهز بعد (لم يُشغَّل ملف step12_drivers.sql).';
   return m || 'حدث خطأ غير متوقع';
 }
+/* ============ التثبيت والإشعارات ============ */
+let installEvt = null, swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('driver-sw.js', { scope: 'driver.html' }).then(r => { swReg = r; }).catch(() => {});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ME) render(); });
+window.addEventListener('appinstalled', () => { installEvt = null; if (ME) render(); });
+const canNotify = () => 'Notification' in window;
+function notify(body, tag) {
+  if (!swReg || !canNotify() || Notification.permission !== 'granted') return;
+  swReg.showNotification('🛵 تطبيق الكابتن', { body, tag, renotify: true, requireInteraction: true, vibrate: [300, 150, 300], icon: 'driver-icon-192.png', lang: 'ar', dir: 'rtl' }).catch(() => {});
+}
+function pwaBar() {
+  const b = (act, label) => `<button class="btn wide" style="margin-bottom:8px" data-act="${act}">${label}</button>`;
+  let h = installEvt ? b('install', '📲 تثبيت التطبيق') : '';
+  if (canNotify() && Notification.permission === 'default') h += b('notif', '🔔 تفعيل الإشعارات');
+  if (canNotify() && Notification.permission === 'denied') h += '<div class="err" style="margin-bottom:8px">الإشعارات محظورة. فعّلها من إعدادات الموقع في المتصفح.</div>';
+  return h;
+}
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest && ev.target.closest('[data-act=install],[data-act=notif]'); if (!t) return;
+  if (t.dataset.act === 'install' && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (_) {} installEvt = null; }
+  else if (t.dataset.act === 'notif') { try { if (await Notification.requestPermission() === 'granted') notify('الإشعارات مفعّلة ✅', 'test'); } catch (_) {} }
+  if (ME) render();
+});
+
 function beep() {
   try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
     o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.stop(); c.close(); }, 350); } catch (_) {}
@@ -191,13 +218,13 @@ async function refresh() {
     else {
       const fresh = list.filter(o => !SEEN.has(o.id) && o.delivery_status === 'assigned');
       list.forEach(o => SEEN.add(o.id));
-      if (fresh.length) { beep(); toast(`🔔 طلب جديد #${fresh[0].order_number} من ${fresh[0].restaurant_name}${fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''}`); }
+      if (fresh.length) { beep(); notify(`طلب جديد #${fresh[0].order_number} من ${fresh[0].restaurant_name}`, 'new'); toast(`🔔 طلب جديد #${fresh[0].order_number} من ${fresh[0].restaurant_name}${fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''}`); }
     }
     ORDERS = list;
     const [op, me] = await Promise.all([sb.rpc('driver_open_orders'), sb.rpc('my_driver')]);
     if (me.data) ME = me.data;
     const open = op.error ? [] : (op.data || []);
-    if (ME.status === 'available' && open.some(o => !OPEN_SEEN.has(o.id))) { beep(); toast('🔔 يوجد طلب متاح'); }
+    if (ME.status === 'available' && open.some(o => !OPEN_SEEN.has(o.id))) { beep(); notify('يوجد طلب متاح للقبول', 'open'); toast('🔔 يوجد طلب متاح'); }
     if (ME.status === 'available') open.forEach(o => OPEN_SEEN.add(o.id));
     OPEN = open;
     if (TAB === 'today') {
@@ -267,7 +294,7 @@ function render() {
   const active = ORDERS.length;
   $('#app').innerHTML = `<header class="top"><div class="top-in"><b>🛵 ${esc(ME.name)}</b><button class="icon-btn" data-act="refresh" aria-label="تحديث">⟳</button><button class="icon-btn" data-act="account" aria-label="حسابي">👤</button><button class="icon-btn" data-act="logout" aria-label="خروج">⎋</button></div></header>
     <div class="wrap">
-      <div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
+      ${pwaBar()}<div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
       <div class="tabs"><button class="${TAB === 'active' ? 'on' : ''}" data-act="tab" data-t="active">الطلبات${active ? ' (' + active + ')' : ''}</button><button class="${TAB === 'today' ? 'on' : ''}" data-act="tab" data-t="today">اليوم</button></div>
       ${TAB === 'active'
         ? (ORDERS.map(orderCard).join('') + OPEN.map(openCard).join('') || '<div class="empty">لا توجد طلبات الآن.<br>سيصلك تنبيه عند توفر طلب.</div>')
