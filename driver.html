@@ -95,7 +95,7 @@ function beep() {
   try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {}
 }
 function openSheet(html) {
-  $('#sheet').innerHTML = `<div class="sheet-bg" data-act="sheetbg"><div class="sheet" onclick="event.stopPropagation()">${html}</div></div>`;
+  $('#sheet').innerHTML = `<div class="sheet-bg" data-act="sheetbg"><div class="sheet">${html}</div></div>`;
 }
 const closeSheet = () => { $('#sheet').innerHTML = ''; };
 document.addEventListener('click', ev => { if (ev.target.classList && ev.target.classList.contains('sheet-bg')) closeSheet(); });
