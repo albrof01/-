@@ -1186,8 +1186,8 @@ async function renderCaptains() {
   const head = '<div class="bar2"><h2>عهدة الكباتن</h2><button class="btn sm ghost" data-act="cu-refresh">↻ تحديث</button></div>';
   if (res.error) { CU = null; main.innerHTML = head + `<div class="err">${esc(niceError(res.error))}</div>`; return; }
   CU = res.data; CU.rid = rid;
-  const hist = CU.settlements.map(h => `<div class="cu-row"><span><b>${esc(h.driver_name)}</b><small>${esc(cuTime(h.settled_at))} — ${h.orders_count} طلب — ${esc(h.settled_by_name)}</small>${h.note ? `<small>💬 ${esc(h.note)}</small>` : ''}</span>
-    <span>${Number(h.due_sdg) < 0 ? `<b>دُفع للكابتن ${fmt(-h.due_sdg)}</b>` : `<b>${fmt(h.received_sdg)}</b><small>المطلوب ${fmt(h.due_sdg)}</small>${Number(h.diff_sdg) ? `<small style="color:var(--red)">${Number(h.diff_sdg) < 0 ? 'عجز' : 'زيادة'} ${fmt(Math.abs(h.diff_sdg))}</small>` : ''}`}</span></div>`).join('');
+  const hist = CU.settlements.map(h => `<div class="cu-hist"><div class="cu-row"><span><b>${esc(h.driver_name)}</b><small>${esc(cuTime(h.settled_at))} — ${h.orders_count} طلب — ${esc(h.settled_by_name)}</small>${h.note ? `<small>💬 ${esc(h.note)}</small>` : ''}</span>
+    <span>${Number(h.due_sdg) < 0 ? `<b>دُفع للكابتن ${fmt(-h.due_sdg)}</b>` : `<b>${fmt(h.received_sdg)}</b><small>المطلوب ${fmt(h.due_sdg)}</small>${Number(h.diff_sdg) ? `<small style="color:var(--red)">${Number(h.diff_sdg) < 0 ? 'عجز' : 'زيادة'} ${fmt(Math.abs(h.diff_sdg))}</small>` : ''}`}</span></div><button class="btn sm ghost" style="margin:8px 0" data-act="cu-detail" data-id="${esc(h.id)}">عرض الطلبات</button><div></div></div>`).join('');
   main.innerHTML = head
     + `<div class="cu-total">إجمالي المطلوب من الكباتن<b>${cuAmount(Number(CU.total_due_sdg))}</b></div>`
     + (CU.drivers.length ? CU.drivers.map(cuCard).join('') : '<div class="empty"><span>🛵</span>لا توجد عهدة مفتوحة. تظهر هنا طلبات الكابتن بعد أن يقبلها.</div>')
@@ -1230,11 +1230,29 @@ async function cuSave(btn) {
   if (res.error) { btn.disabled = false; return shErr(niceError(res.error)); }
   closeSheet(); toast('✅ تمت التسوية'); renderCaptains();
 }
+async function cuDetail(btn) {
+  const box = btn.nextElementSibling;
+  if (box.innerHTML) { box.innerHTML = ''; btn.textContent = 'عرض الطلبات'; return; }
+  btn.disabled = true;
+  let res;
+  try {
+    res = await sb.from('orders').select('order_number,created_at,delivered_at,total_sdg,delivery_fee_sdg,cash_collected_sdg,items,destination')
+      .eq('restaurant_id', cur.id).eq('captain_settlement_id', btn.dataset.id).order('created_at');
+  } catch (e) { res = { error: e }; }
+  btn.disabled = false;
+  if (res.error) return toast(niceError(res.error), 'bad');
+  box.innerHTML = (res.data || []).map(o => {
+    const items = (Array.isArray(o.items) ? o.items : []).map(i => `${i.qty}× ${i.name}${i.sizeLabel ? ' (' + i.sizeLabel + ')' : ''}`).join('، ');
+    return `<div class="cu-row">${cuLine({ ...o, due_sdg: o.total_sdg - (o.delivery_fee_sdg || 0) })}</div><small style="display:block">${esc(items)} — ${esc(o.destination)}</small>`;
+  }).join('') || '<div class="mempty">لم يتم العثور على طلبات هذه التسوية.</div>';
+  btn.textContent = 'إخفاء الطلبات';
+}
 document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-act^=cu-]'); if (!t) return;
   if (t.dataset.act === 'cu-refresh') renderCaptains();
   else if (t.dataset.act === 'cu-open') cuSheet(t.dataset.id);
   else if (t.dataset.act === 'cu-save') cuSave(t);
+  else if (t.dataset.act === 'cu-detail') cuDetail(t);
 });
 document.addEventListener('change', ev => { if (ev.target.classList && ev.target.classList.contains('cu-extra')) cuTotals(); });
 
