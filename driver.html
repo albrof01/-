@@ -165,9 +165,14 @@ function showLogin(msg) {
     await enter();
   });
 }
+const AUTH_KEY = 'sb-captain-auth';
+function retryScreen() {
+  $('#app').innerHTML = '<div class="empty">تعذر الاتصال. ما زلت مسجلاً الدخول.<br><button class="btn" style="margin-top:12px" onclick="location.reload()">إعادة المحاولة</button></div>';
+}
 async function enter() {
   $('#app').innerHTML = '<div class="empty">جاري التحميل…</div>';
   const r = await sb.rpc('my_driver');
+  if (r.error) return retryScreen();
   if (r.error || !r.data) {
     $('#app').innerHTML = `<div class="login"><div class="login-card"><h1>غير مسموح</h1><p class="sub">${esc(r.error ? niceError(r.error) : 'هذا الحساب ليس حساب مندوب فعّال. تواصل مع الإدارة.')}</p><button class="btn block ghost" data-act="logout" style="margin-top:14px">تسجيل الخروج</button></div></div>`;
     return;
@@ -205,7 +210,9 @@ async function refresh() {
 }
 function setOffline(v, e) {
   offline = v; $('#net').classList.toggle('hidden', !v);
-  if (v && e && /غير مصرح|Unauthorized|JWT/i.test(String(e.message || e))) { sb.auth.signOut().finally(() => showLogin('انتهت الجلسة، سجّل الدخول من جديد.')); }
+  // لا نسجل الخروج تلقائياً أبداً: نجدد الجلسة ونعيد المحاولة في الدورة القادمة
+  if (v && e && /JWT/i.test(String(e.message || e))) sb.auth.refreshSession().catch(() => {});
+  if (v && !localStorage.getItem(AUTH_KEY)) { stopPolling(); showLogin('انتهت الجلسة، سجّل الدخول من جديد.'); }
 }
 function startPolling() { stopPolling(); timer = setInterval(async () => { if (!ME) return; if (await refresh()) render(); }, CFG.pollMs); }
 function stopPolling() { if (timer) clearInterval(timer); timer = null; }
@@ -284,7 +291,7 @@ function deliverSheet(id) {
 document.addEventListener('click', async ev => {
   const t = ev.target.closest && ev.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, id = t.dataset.id;
-  if (a === 'logout') { stopPolling(); try { await sb.auth.signOut(); } catch (_) {} showLogin(); }
+  if (a === 'logout') { if (!confirm('هل تريد تسجيل الخروج؟')) return; stopPolling(); try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {} showLogin(); }
   else if (a === 'account') accountSheet();
   else if (a === 'refresh') { if (await refresh()) render(); toast('تم التحديث'); }
   else if (a === 'tab') { TAB = t.dataset.t; await refresh(); render(); }
@@ -316,9 +323,10 @@ document.addEventListener('click', async ev => {
 
 /* ============ البدء ============ */
 document.addEventListener('DOMContentLoaded', async () => {
-  sb = window.supabase.createClient(CFG.url, CFG.key);
+  // مفتاح خاص بالكابتن حتى لا تغيّر لوحة المطعم أو الإدارة جلسته في نفس المتصفح
+  sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { storageKey: AUTH_KEY, persistSession: true, autoRefreshToken: true } });
   const { data } = await sb.auth.getSession();
-  if (!data || !data.session) return showLogin();
+  if (!data || !data.session) return localStorage.getItem(AUTH_KEY) ? retryScreen() : showLogin();
   await enter();
 });
 </script>
