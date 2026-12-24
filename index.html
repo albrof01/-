@@ -251,6 +251,8 @@ function fmtTime(iso) {
 let cur = null;          // المطعم الحالي { r, s, cats, items, zones, promos }
 let lines = [];          // سلة المطعم الحالي
 let coupon = null;       // كود الخصم المطبّق على السلة
+// داخل سمات oninput/onchange تعني form خاصية العنصر نفسه (null)، لذلك نكتب عبر دالة
+function setF(k, v) { form[k] = v; }
 let form = { type: 'pickup', zone: '', gps: null, name: '', phone: '', table: '', note: '', addr: '' };
 let myOrders = [];       // نتائج track_orders
 let pollTimer = null;
@@ -495,13 +497,13 @@ function cartBody() {
     <div style="margin-top:14px;font-weight:800">نوع الطلب</div>
     <div class="seg">${['delivery', 'pickup', 'dine_in'].map(t => `<button class="${form.type === t ? 'on' : ''}" onclick="setType('${t}')">${{ delivery: '🛵 توصيل', pickup: '🛍️ استلام', dine_in: '🍽️ الصالة' }[t]}</button>`).join('')}</div>
     ${form.type === 'delivery' ? `
-      <div class="field"><label>الحي</label><select ${form.gps ? 'disabled' : ''} onchange="form.zone=this.value;updateCartTotals()"><option value="">اختر الحي…</option>${zones.map(z => `<option value="${esc(z.id)}" ${form.zone === z.id ? 'selected' : ''}>${esc(z.name)} — ${fmt(z.fee_sdg)}</option>`).join('')}</select></div>
+      <div class="field"><label>الحي</label><select ${form.gps ? 'disabled' : ''} onchange="setF('zone',this.value);updateCartTotals()"><option value="">اختر الحي…</option>${zones.map(z => `<option value="${esc(z.id)}" ${form.zone === z.id ? 'selected' : ''}>${esc(z.name)} — ${fmt(z.fee_sdg)}</option>`).join('')}</select></div>
       <div style="margin-top:8px">${form.gps ? `<span class="tag open">📍 تم تحديد موقعك</span> <button class="btn sm ghost" onclick="clearGps()">إلغاء الموقع</button>` : `<button class="btn sm soft" onclick="useGps()">📍 استخدم موقعي بدلاً من الحي</button>`}</div>
-      <div class="field"><label>وصف العنوان (قرب مَعلم، رقم المنزل…)</label><input maxlength="200" value="${esc(form.addr)}" oninput="form.addr=this.value" onchange="form.addr=this.value" data-f="addr"></div>` : ''}
-    ${form.type === 'dine_in' ? `<div class="field"><label>رقم الطاولة</label><input maxlength="20" autocomplete="off" inputmode="text" value="${esc(form.table)}" oninput="form.table=this.value" onchange="form.table=this.value" data-f="table"></div>` : ''}
-    <div class="field"><label>الاسم</label><input maxlength="80" autocomplete="name" value="${esc(form.name)}" oninput="form.name=this.value" onchange="form.name=this.value" data-f="name"></div>
-    <div class="field"><label>رقم الهاتف *</label><input type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="09XXXXXXXX" value="${esc(form.phone)}" oninput="form.phone=this.value"></div>
-    <div class="field"><label>ملاحظات على الطلب (اختياري)</label><textarea rows="2" maxlength="500" oninput="form.note=this.value" onchange="form.note=this.value" data-f="note">${esc(form.note)}</textarea></div>
+      <div class="field"><label>وصف العنوان (قرب مَعلم، رقم المنزل…)</label><input maxlength="200" value="${esc(form.addr)}" oninput="setF('addr',this.value)" onchange="setF('addr',this.value)" data-f="addr"></div>` : ''}
+    ${form.type === 'dine_in' ? `<div class="field"><label>رقم الطاولة</label><input maxlength="20" autocomplete="off" inputmode="text" value="${esc(form.table)}" oninput="setF('table',this.value)" onchange="setF('table',this.value)" data-f="table"></div>` : ''}
+    <div class="field"><label>الاسم</label><input maxlength="80" autocomplete="name" value="${esc(form.name)}" oninput="setF('name',this.value)" onchange="setF('name',this.value)" data-f="name"></div>
+    <div class="field"><label>رقم الهاتف *</label><input type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="09XXXXXXXX" value="${esc(form.phone)}" oninput="setF('phone',this.value)"></div>
+    <div class="field"><label>ملاحظات على الطلب (اختياري)</label><textarea rows="2" maxlength="500" oninput="setF('note',this.value)" onchange="setF('note',this.value)" data-f="note">${esc(form.note)}</textarea></div>
     <div class="field"><label>كود الخصم (اختياري)</label>
       ${coupon ? `<div class="cp-on"><span>🎟️ <b dir="ltr">${esc(coupon.code)}</b> مُطبَّق</span><button class="btn sm ghost" onclick="removeCoupon()">إزالة</button></div>`
         : `<div class="cp-row"><input id="cp-in" dir="ltr" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="WELCOME10"><button class="btn sm soft" onclick="applyCoupon()">تطبيق</button></div>`}
