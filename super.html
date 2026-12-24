@@ -557,11 +557,24 @@ async function renderDrivers() {
   box.innerHTML = `<div class="bar"><h2>الكباتن</h2>${manage ? '<button class="btn" data-act="dadd">＋ إضافة كابتن</button>' : ''}</div>
     <p class="sub">رابط دخول الكابتن: <b class="dlink" dir="ltr">${esc(base() + 'driver.html')}</b></p>
     <button class="btn sm ghost" data-act="drefresh">⟳ تحديث</button>
-    <div class="card" style="margin-top:10px">${drivers.map(d => `<div class="mem" style="flex-wrap:wrap"><div class="grow"><b>${esc(d.name)}</b>
+    <div class="card" style="margin-top:10px">${drivers.map(d => `<div class="mem" style="flex-wrap:wrap"><div class="grow" data-act="dlog" data-uid="${esc(d.user_id)}" style="cursor:pointer;flex-basis:100%"><b>${esc(d.name)}</b> <small>اضغط لعرض السجل</small>
       <small dir="ltr">${esc(d.phone || d.email)}</small>
       <small>${d.is_active ? DRIVER_ST[d.status] || '' : '⛔ معطّل'} • طلبات حالية: ${fmt(d.active_orders)} • سلّم اليوم: ${fmt(d.delivered_today)}</small></div>
       ${manage ? `<div class="dacts"><button class="btn sm ghost" data-act="dedit" data-uid="${esc(d.user_id)}">تعديل</button>
-      <button class="btn sm ${d.is_active ? 'danger' : ''}" data-act="dactive" data-uid="${esc(d.user_id)}">${d.is_active ? 'تعطيل' : 'تفعيل'}</button></div>` : ''}</div>`).join('') || '<p class="sub">لا يوجد كباتن بعد.</p>'}</div>`;
+      <button class="btn sm ${d.is_active ? 'danger' : ''}" data-act="dactive" data-uid="${esc(d.user_id)}">${d.is_active ? 'تعطيل' : 'تفعيل'}</button><button class="btn sm danger" data-act="ddel" data-uid="${esc(d.user_id)}">حذف</button></div>` : ''}</div>`).join('') || '<p class="sub">لا يوجد كباتن بعد.</p>'}</div>`;
+}
+async function driverLog(uid) {
+  const d = drivers.find(x => x.user_id === uid); if (!d) return;
+  const { data, error } = await sb.from('orders').select('order_number,restaurant_id,total_sdg,status,delivery_status,assigned_at,delivered_at,payment_method,cash_collected_sdg')
+    .eq('driver_id', uid).order('assigned_at', { ascending: false }).limit(100);
+  if (error) return toast(niceError(error), true);
+  const list = data || [], done = list.filter(o => o.delivery_status === 'delivered');
+  const cash = done.reduce((n, o) => n + Number(o.cash_collected_sdg || 0), 0);
+  const rn = id => (rests.find(r => r.id === id) || {}).name || '';
+  const st = o => o.status === 'cancelled' ? 'ملغي' : ({ assigned: 'معيَّن', picked_up: 'في الطريق', delivered: 'سُلِّم' })[o.delivery_status] || '';
+  openSheet('سجل ' + esc(d.name), `<p class="sub">سلّم ${fmt(done.length)} من ${fmt(list.length)} طلب (آخر 100) • نقد محصَّل ${fmt(cash)} SDG</p>
+    ${list.map(o => `<div class="mem"><div class="grow"><b>#${esc(o.order_number)} — ${esc(rn(o.restaurant_id))}</b>
+      <small>${st(o)} • ${fmt(o.total_sdg)} SDG • ${esc(String(o.delivered_at || o.assigned_at || '').slice(0, 10))}</small></div></div>`).join('') || '<p class="sub">لا توجد طلبات في سجله بعد.</p>'}`);
 }
 function driverSheet(d) {
   openSheet(d ? 'تعديل كابتن' : 'إضافة كابتن', `<form id="df">
@@ -590,7 +603,7 @@ function driverSheet(d) {
 }
 
 /* ---- سجل التدقيق (للمالك) ---- */
-const ACTION_LBL = { restaurant_create: 'إنشاء مطعم', restaurant_status: 'تغيير حالة مطعم', restaurant_update: 'تعديل مطعم', billing_update: 'تعديل إعدادات الفوترة', settle: 'تسوية / تحصيل', staff_add: 'إضافة موظف منصة', staff_update: 'تعديل موظف منصة', driver_add: 'إضافة كابتن', driver_update: 'تعديل كابتن', driver_assign: 'تعيين كابتن' };
+const ACTION_LBL = { restaurant_create: 'إنشاء مطعم', restaurant_status: 'تغيير حالة مطعم', restaurant_update: 'تعديل مطعم', billing_update: 'تعديل إعدادات الفوترة', settle: 'تسوية / تحصيل', staff_add: 'إضافة موظف منصة', staff_update: 'تعديل موظف منصة', driver_add: 'إضافة كابتن', driver_update: 'تعديل كابتن', driver_assign: 'تعيين كابتن', driver_delete: 'حذف كابتن' };
 const FIELD_LBL = { billing_mode: 'نوع الحساب', billing_cycle: 'الدورة', subscription_amount_sdg: 'قيمة الاشتراك', per_meal_fee_sdg: 'رسم الوجبة', next_due_at: 'موعد التجديد' };
 const VAL_LBL = { per_meal: 'لكل وجبة', subscription: 'اشتراك', monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي', active: 'نشط', suspended: 'موقوف', true: 'فعّال', false: 'معطّل' };
 function auditDetail(x) {
@@ -606,6 +619,7 @@ function auditDetail(x) {
     case 'staff_update': return `${d.email}: ${d.role && d.role[0] !== d.role[1] ? 'الدور ' + (PLATFORM_ROLES[d.role[0]] || d.role[0]) + ' ← ' + (PLATFORM_ROLES[d.role[1]] || d.role[1]) : ''}${d.active && d.active[0] !== d.active[1] ? ' الحالة ' + ch(d.active) : ''}`;
     case 'driver_add': return `${d.name} (${d.email})`;
     case 'driver_update': return `${d.name}${d.active && d.active[0] !== d.active[1] ? ' — الحالة ' + ch(d.active) : ''}`;
+    case 'driver_delete': return d.name;
     case 'driver_assign': return `طلب #${d.order_number} — ${d.driver}`;
     default: return JSON.stringify(d);
   }
@@ -682,6 +696,13 @@ document.addEventListener('click', async ev => {
   else if (a === 'sadd') staffSheet();
   else if (a === 'drefresh') renderDrivers();
   else if (a === 'dadd') driverSheet();
+  else if (a === 'dlog') driverLog(t.dataset.uid);
+  else if (a === 'ddel') {
+    const d = drivers.find(x => x.user_id === t.dataset.uid); if (!d || !confirm('حذف «' + d.name + '» نهائياً من الكباتن؟')) return;
+    const { error } = await sb.rpc('driver_delete', { p_user_id: d.user_id });
+    if (error) return toast(/Could not find|schema cache/i.test(error.message) ? 'شغّل ملف step13_driver_delete.sql أولاً' : niceError(error), true);
+    toast('✅ تم الحذف'); renderDrivers();
+  }
   else if (a === 'dedit') driverSheet(drivers.find(x => x.user_id === t.dataset.uid));
   else if (a === 'dactive') {
     const d = drivers.find(x => x.user_id === t.dataset.uid); if (!d) return;
