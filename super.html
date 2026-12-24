@@ -69,7 +69,8 @@ main{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
 .mem span{flex:1;min-width:0;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .mem select{padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:#fff}
 .hint{background:#fff7e0;color:#7a5b00;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
-.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{padding:8px 16px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:14px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:18px}.tabs button{min-width:0;min-height:44px;padding:8px 6px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:13px;line-height:1.4}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dlink{display:block;overflow-wrap:anywhere;text-align:right}.dacts{display:flex;gap:8px;width:100%}.dacts .btn{flex:1}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}@media(min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.kpi small{display:block;color:var(--muted);font-size:12px;font-weight:700}.kpi b{font-size:21px;font-weight:800}.kpi i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
 .brow{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13.5px}.bl{width:30%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:12px;background:#f3efea;border-radius:99px;overflow:hidden}.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}.bv{min-width:70px;text-align:left;font-weight:800;direction:ltr}
@@ -554,13 +555,13 @@ async function renderDrivers() {
   if (error) { box.innerHTML = `<div class="err">${esc(niceError(error))}</div>`; return; }
   drivers = data || []; const manage = can('drivers.manage');
   box.innerHTML = `<div class="bar"><h2>الكباتن</h2>${manage ? '<button class="btn" data-act="dadd">＋ إضافة كابتن</button>' : ''}</div>
-    <p class="sub">رابط دخول الكابتن: <b dir="ltr">${esc(base() + 'driver.html')}</b></p>
-    <button class="btn sm" data-act="drefresh">⟳ تحديث</button>
+    <p class="sub">رابط دخول الكابتن: <b class="dlink" dir="ltr">${esc(base() + 'driver.html')}</b></p>
+    <button class="btn sm ghost" data-act="drefresh">⟳ تحديث</button>
     <div class="card" style="margin-top:10px">${drivers.map(d => `<div class="mem" style="flex-wrap:wrap"><div class="grow"><b>${esc(d.name)}</b>
       <small dir="ltr">${esc(d.phone || d.email)}</small>
       <small>${d.is_active ? DRIVER_ST[d.status] || '' : '⛔ معطّل'} • طلبات حالية: ${fmt(d.active_orders)} • سلّم اليوم: ${fmt(d.delivered_today)}</small></div>
-      ${manage ? `<button class="btn sm" data-act="dedit" data-uid="${esc(d.user_id)}">تعديل</button>
-      <button class="btn sm ${d.is_active ? 'danger' : ''}" data-act="dactive" data-uid="${esc(d.user_id)}">${d.is_active ? 'تعطيل' : 'تفعيل'}</button>` : ''}</div>`).join('') || '<p class="sub">لا يوجد كباتن بعد.</p>'}</div>`;
+      ${manage ? `<div class="dacts"><button class="btn sm ghost" data-act="dedit" data-uid="${esc(d.user_id)}">تعديل</button>
+      <button class="btn sm ${d.is_active ? 'danger' : ''}" data-act="dactive" data-uid="${esc(d.user_id)}">${d.is_active ? 'تعطيل' : 'تفعيل'}</button></div>` : ''}</div>`).join('') || '<p class="sub">لا يوجد كباتن بعد.</p>'}</div>`;
 }
 function driverSheet(d) {
   openSheet(d ? 'تعديل كابتن' : 'إضافة كابتن', `<form id="df">
