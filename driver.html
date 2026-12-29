@@ -50,6 +50,8 @@ header.top{position:sticky;top:0;z-index:20;background:#1c1917;color:#fff;paddin
 .sum{display:flex;justify-content:space-between;font-size:14px}.sum.total{font-weight:800;font-size:16px;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.acts .wide{grid-column:1/-1}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
+.hero{background:var(--ink);color:#fff;border-radius:var(--radius);padding:14px;margin:4px 0 10px}.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.hero small{display:block;opacity:.75;font-size:12.5px}.hero b{font-size:22px}.hero-trips{border-top:1px solid #ffffff2e;padding-top:8px;font-size:14px}
+.live{border:2px solid var(--brand)}.fee{font-weight:800;color:var(--brand);white-space:nowrap}.stop{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.stop small{display:block;color:var(--muted)}.stop b{display:block;font-size:16px}.btn.big{padding:17px;font-size:18px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.kpi{background:#faf6f2;border-radius:12px;padding:10px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:18px}
 .net{position:fixed;bottom:0;inset-inline:0;background:#7c2d12;color:#fff;text-align:center;padding:6px;font-size:13px;z-index:40}
 .toasts{position:fixed;top:70px;inset-inline:12px;z-index:60;display:grid;gap:8px;pointer-events:none}
@@ -204,7 +206,7 @@ async function enter() {
     $('#app').innerHTML = `<div class="login"><div class="login-card"><h1>غير مسموح</h1><p class="sub">${esc(r.error ? niceError(r.error) : 'هذا الحساب ليس حساب مندوب فعّال. تواصل مع الإدارة.')}</p><button class="btn block ghost" data-act="logout" style="margin-top:14px">تسجيل الخروج</button></div></div>`;
     return;
   }
-  ME = r.data; SEEN = null; TAB = 'active';
+  ME = r.data; SEEN = null; SUMMARY = null; TAB = 'active';
   await refresh(); render(); startPolling();
 }
 
@@ -227,10 +229,14 @@ async function refresh() {
     if (ME.status === 'available' && open.some(o => !OPEN_SEEN.has(o.id))) { beep(); notify('يوجد طلب متاح للقبول', 'open'); toast('🔔 يوجد طلب متاح'); }
     if (ME.status === 'available') open.forEach(o => OPEN_SEEN.add(o.id));
     OPEN = open;
+    const lc = await sb.rpc('driver_restaurant_locations');
+    if (!lc.error) LOCS = lc.data || {};
+    const sm = await sb.rpc('driver_summary');
+    if (!sm.error) SUMMARY = sm.data;
     if (TAB === 'today') {
-      const [t, s] = await Promise.all([sb.rpc('driver_orders', { p_scope: 'today' }), sb.rpc('driver_summary')]);
-      if (t.error) throw t.error; if (s.error) throw s.error;
-      TODAY = t.data || []; SUMMARY = s.data;
+      const t = await sb.rpc('driver_orders', { p_scope: 'today' });
+      if (t.error) throw t.error;
+      TODAY = t.data || [];
     }
     setOffline(false); return true;
   } catch (e) { setOffline(true, e); return false; }
@@ -250,7 +256,19 @@ function orderCard(o) {
   const items = (o.items || []).map(i => `<div>${esc(i.qty)} × ${esc(i.name)}${i.sizeLabel ? ' (' + esc(i.sizeLabel) + ')' : ''}${i.note ? ' <small>— ' + esc(i.note) + '</small>' : ''}</div>`).join('');
   const assigned = o.delivery_status === 'assigned', picked = o.delivery_status === 'picked_up', done = o.delivery_status === 'delivered';
   const cust = esc(o.customer_phone || ''), wa = waNum(o.customer_phone);
-  const rest = o.restaurant_phone ? `<a class="btn ghost sm" href="https://wa.me/${waNum(o.restaurant_phone)}">💬 المطعم</a>` : '';
+  const loc = LOCS[o.id], restMap = loc ? `https://www.google.com/maps/dir/?api=1&destination=${Number(loc.lat)},${Number(loc.lng)}` : '';
+  const link = (href, label, ext) => `<a class="btn ghost sm" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+  if (!done) return `<div class="card ord live" data-id="${esc(o.id)}">
+    <div class="row"><span class="chip go">${picked ? '🛵 توجّه إلى الزبون' : '⚡ توجّه إلى المطعم للاستلام'}</span><span class="fee">+${fmt(o.delivery_fee_sdg)} SDG</span></div>
+    <div class="stop"><div><small>الاستلام من · طلب #${esc(o.order_number)}</small><b>🏪 ${esc(o.restaurant_name)}</b></div>${o.restaurant_phone ? link('https://wa.me/' + waNum(o.restaurant_phone), '💬') : ''}</div>
+    <div class="stop"><div><small>التسليم إلى</small><b>📍 ${esc(o.customer_name || 'الزبون')}</b><div>${esc(destTxt)}</div><small dir="ltr">${cust}</small></div>
+      <span style="display:flex;gap:6px">${link('tel:' + (o.customer_phone || ''), '📞')}${link('https://wa.me/' + wa, '💬')}</span></div>
+    <div class="items">${items}${o.note ? `<div style="margin-top:4px"><b>ملاحظة:</b> ${esc(o.note)}</div>` : ''}</div>
+    ${Number(o.discount_sdg) > 0 ? `<div class="sum"><span>خصم</span><span>−${fmt(o.discount_sdg)}</span></div>` : ''}
+    <div class="sum total"><span>المطلوب من الزبون</span><span>${fmt(o.total_sdg)} SDG</span></div>
+    <div class="acts">${restMap ? link(restMap, '🗺️ مسار المطعم', true) : ''}${map ? link(map, '🧭 مسار الزبون', true) : ''}
+      ${assigned ? `<button class="btn big wide" data-act="pickup" data-id="${esc(o.id)}">📦 استلمت الطلب من المطعم</button>` : ''}
+      ${picked ? `<button class="btn green big wide" data-act="deliver" data-id="${esc(o.id)}">✅ سلّمت الطلب</button>` : ''}</div></div>`;
   return `<div class="card ord" data-id="${esc(o.id)}">
     <div class="row"><h3>${esc(o.restaurant_name)} <small>#${esc(o.order_number)}</small></h3>
       <span class="chip ${done ? 'ok' : picked ? 'go' : ''}">${done ? 'سُلِّم' : picked ? 'في الطريق' : 'بانتظار الاستلام'}</span></div>
@@ -262,14 +280,9 @@ function orderCard(o) {
     ${Number(o.discount_sdg) > 0 ? `<div class="sum"><span>خصم</span><span>−${fmt(o.discount_sdg)}</span></div>` : ''}
     <div class="sum total"><span>المطلوب من الزبون</span><span>${fmt(o.total_sdg)} SDG</span></div>
     ${done ? `<div class="sum" style="margin-top:6px"><span>${o.payment_method === 'cash' ? '💵 نقدي' : '🏦 تحويل'}</span><span>${fmt(o.cash_collected_sdg)}</span></div>` : ''}
-    ${done ? '' : `<div class="acts">
-      <a class="btn ghost sm" href="tel:${cust}">📞 اتصال بالزبون</a>
-      <a class="btn ghost sm" href="https://wa.me/${wa}">💬 واتساب الزبون</a>
-      ${map ? `<a class="btn ghost sm" href="${esc(map)}" target="_blank" rel="noopener">🗺️ فتح الموقع</a>` : ''}${rest}
-      ${assigned ? `<button class="btn wide" data-act="pickup" data-id="${esc(o.id)}">📦 استلمت الطلب من المطعم</button>` : ''}
-      ${picked ? `<button class="btn green wide" data-act="deliver" data-id="${esc(o.id)}">✅ سلّمت الطلب</button>` : ''}</div>`}</div>`;
+  </div>`;
 }
-let OPEN = [];
+let OPEN = [], LOCS = {};
 const OPEN_SEEN = new Set();
 function openCard(o) {
   return `<div class="card ord"><div class="row"><h3>${esc(o.restaurant_name)} <small>#${esc(o.order_number)}</small></h3><span class="chip">متاح</span></div>
@@ -278,23 +291,37 @@ function openCard(o) {
     <div class="sum total"><span>المطلوب من الزبون</span><span>${fmt(o.total_sdg)} SDG</span></div>
     <div class="acts"><button class="btn wide" data-act="accept" data-id="${esc(o.id)}" ${ME.status === 'available' ? '' : 'disabled'}>${ME.status === 'available' ? '✋ قبول الطلب' : 'حوّل حالتك إلى متاح للقبول'}</button></div></div>`;
 }
+// المندوب يستلم النقد والتحويل معاً، ويحتفظ برسوم التوصيل
+function money(r) {
+  const got = Number(r.cash_collected_sdg || 0) + Number(r.transfer_total_sdg || 0);
+  const fees = Number(r.cash_fees_sdg || 0) + Number(r.transfer_fees_sdg || 0);
+  return { got, fees, due: got - fees };
+}
+function heroHTML() {
+  const rs = SUMMARY ? (SUMMARY.restaurants || []) : null;
+  const t = (rs || []).reduce((a, r) => { const m = money(r); a.fees += m.fees; a.due += m.due; a.trips += Number(r.orders || 0); return a; }, { fees: 0, due: 0, trips: 0 });
+  const v = n => rs ? fmt(n) : '—';
+  return `<div class="hero"><div class="hero-grid"><div><small>أجرتك اليوم</small><b>${v(t.fees)}</b> SDG</div>
+    <div><small>عليك تسليمه للمطاعم</small><b>${v(t.due)}</b> SDG</div></div>
+    <div class="hero-trips">رحلات اليوم: ${v(t.trips)}</div></div>`;
+}
 function summaryHTML() {
   if (!SUMMARY) return '<div class="empty">جاري التحميل…</div>';
   const rs = SUMMARY.restaurants || [];
   if (!rs.length) return '<div class="empty">لم تسلّم أي طلب اليوم بعد.</div>';
-  return rs.map(r => `<div class="card"><h3 style="margin:0 0 4px">${esc(r.restaurant)}</h3><small>${fmt(r.orders)} طلب مسلَّم</small>
-    <div class="kpis"><div class="kpi"><small>نقد محصَّل (${fmt(r.cash_orders)} طلب)</small><b>${fmt(r.cash_collected_sdg)}</b></div>
-      <div class="kpi"><small>رسوم توصيل تبقى معك</small><b>${fmt(r.cash_fees_sdg)}</b></div></div>
-    <div class="sum total"><span>المستحق للمطعم</span><span>${fmt(r.due_to_restaurant_sdg)} SDG</span></div>
-    ${Number(r.transfer_orders) > 0 ? `<div class="sum" style="margin-top:8px"><span>تحويلات (${fmt(r.transfer_orders)} طلب)</span><span>${fmt(r.transfer_total_sdg)}</span></div>` : ''}</div>`).join('')
-    + '<p class="sub" style="padding:0 4px 10px">المستحق للمطعم = النقد المحصَّل ناقص رسوم التوصيل (تبقى معك). الأرقام للاطلاع، والتسوية تتم مع المطعم.</p>';
+  return rs.map(r => { const m = money(r); return `<div class="card"><h3 style="margin:0 0 4px">${esc(r.restaurant)}</h3><small>${fmt(r.orders)} طلب مسلَّم</small>
+    <div class="kpis"><div class="kpi"><small>نقد (${fmt(r.cash_orders)} طلب)</small><b>${fmt(r.cash_collected_sdg)}</b></div>
+      <div class="kpi"><small>تحويل (${fmt(r.transfer_orders)} طلب)</small><b>${fmt(r.transfer_total_sdg)}</b></div></div>
+    <div class="sum"><span>أجرتك (تبقى معك)</span><span>${fmt(m.fees)}</span></div>
+    <div class="sum total"><span>المستحق للمطعم</span><span>${fmt(m.due)} SDG</span></div></div>`; }).join('')
+    + '<p class="sub" style="padding:0 4px 10px">المستحق للمطعم = النقد والتحويلات التي استلمتها ناقص أجرة التوصيل. الأرقام للاطلاع، والتسوية تتم مع المطعم.</p>';
 }
 function render() {
   if (!ME) return;
   const active = ORDERS.length;
   $('#app').innerHTML = `<header class="top"><div class="top-in"><b>🛵 ${esc(ME.name)}</b><button class="icon-btn" data-act="refresh" aria-label="تحديث">⟳</button><button class="icon-btn" data-act="account" aria-label="حسابي">👤</button><button class="icon-btn" data-act="logout" aria-label="خروج">⎋</button></div></header>
     <div class="wrap">
-      ${pwaBar()}<div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
+      ${pwaBar()}${heroHTML()}<div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
       <div class="tabs"><button class="${TAB === 'active' ? 'on' : ''}" data-act="tab" data-t="active">الطلبات${active ? ' (' + active + ')' : ''}</button><button class="${TAB === 'today' ? 'on' : ''}" data-act="tab" data-t="today">اليوم</button></div>
       ${TAB === 'active'
         ? (ORDERS.map(orderCard).join('') + OPEN.map(openCard).join('') || '<div class="empty">لا توجد طلبات الآن.<br>سيصلك تنبيه عند توفر طلب.</div>')
