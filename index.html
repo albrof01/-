@@ -635,7 +635,14 @@ async function refreshOrders(notify) {
   try {
     const { data, error } = await db().rpc('track_orders', { p_tokens: t });
     if (error) throw error;
+    // حالة المندوب (إذا لم يُشغَّل ملف SQL الجديد تبقى الصفحة كما هي)
+    let ds = {};
+    try { const r = await db().rpc('driver_track', { p_tokens: t }); if (!r.error) ds = r.data || {}; } catch (_) {}
     (data || []).forEach(o => {
+      o.driver_state = ds[o.tracking_token] || '';
+      const k = o.tracking_token + ':driver', m = o.status === 'dispatched' && (o.driver_state === 'picked_up' || o.driver_state === 'delivered') ? say(o) : '';
+      if (notify && m && lastStatus[o.tracking_token] && lastStatus[k] !== o.driver_state) { toast(`🔔 طلب ${o.order_number}: ${m}`); if (document.hidden) pushNotify('🔔 طلب ' + o.order_number, m); }
+      lastStatus[k] = o.driver_state;
       if (notify && lastStatus[o.tracking_token] && lastStatus[o.tracking_token] !== o.status) { toast(`🔔 طلب ${o.order_number}: ${STATUS[o.status]}`, o.status === 'cancelled'); if (document.hidden) pushNotify('🔔 طلب ' + o.order_number, STATUS[o.status]); }
       lastStatus[o.tracking_token] = o.status;
     });
@@ -655,10 +662,13 @@ function showOrders() {
 }
 function timeline(o) {
   const idx = { pending: 0, preparing: 1, dispatched: 2, completed: 3 }[o.status];
-  const third = o.order_type === 'delivery' ? 'في الطريق' : o.order_type === 'pickup' ? 'جاهز' : 'تم التقديم';
+  const third = o.order_type === 'delivery' ? (o.driver_state === 'assigned' && o.status === 'dispatched' ? 'جاهز' : 'في الطريق') : o.order_type === 'pickup' ? 'جاهز' : 'تم التقديم';
   return `<div class="tl">${['تم الإرسال', 'التحضير', third, 'تم الاستلام'].map((s, i) => `<div class="${i < idx || (idx === 3 && i === 3) ? 'done' : ''} ${i === idx && idx !== 3 ? 'now' : ''}"><i></i>${s}</div>`).join('')}</div>`;
 }
-const say = o => ({
+const driverSay = o => o.order_type === 'delivery' && o.status === 'dispatched' ? ({
+  assigned: 'طلبك جاهز، في انتظار المندوب', picked_up: 'المندوب استلم طلبك وفي الطريق 🛵', delivered: 'المندوب سلّم الطلب، أكد الاستلام 👇'
+}[o.driver_state]) : '';
+const say = o => driverSay(o) || ({
   pending: 'تم إرسال طلبك — بانتظار تأكيد المطعم', preparing: 'جاري تحضير طلبك 👨‍🍳',
   dispatched: o.order_type === 'delivery' ? 'طلبك في الطريق إليك 🛵' : o.order_type === 'pickup' ? 'طلبك جاهز للاستلام 🛍️' : 'تم تقديم طلبك 🍽️',
   completed: 'تم استلام الطلب — بالعافية 💚', cancelled: 'تم إلغاء الطلب'
@@ -897,6 +907,9 @@ const EN = {
 "طلبك في الطريق إليك": "Your order is on its way",
 "طلبك جاهز للاستلام": "Your order is ready for pickup",
 "تم تقديم طلبك": "Your order has been served",
+"طلبك جاهز، في انتظار المندوب": "Your order is ready, waiting for the driver",
+"المندوب استلم طلبك وفي الطريق": "The driver picked up your order and is on the way",
+"المندوب سلّم الطلب، أكد الاستلام": "The driver delivered your order, please confirm",
 "تم استلام الطلب — بالعافية": "Order received — enjoy!",
 "تم إلغاء الطلب": "Order cancelled",
 "لا توجد طلبات بعد": "No orders yet",
