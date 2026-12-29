@@ -525,6 +525,7 @@ function filtered() {
   return act.filter(o => o.status === filter);
 }
 function renderOrders() {
+  trackDrivers();
   const main = $('#main'); if (!main || tab !== 'orders') return;
   const cnt = s => orders.filter(o => o.status === s).length;
   const chips = [
@@ -548,6 +549,29 @@ function destHtml(o) {
   if (!m) return esc(d);
   return esc(d.replace(m[0], '').replace(/\s*—\s*$/, '').replace(/\s*—\s*—/, ' —').trim()) + ` <a href="${esc(m[0])}" target="_blank" rel="noopener">📍 افتح الخريطة</a>`;
 }
+// بيانات الكابتن على بطاقة الطلب
+const DRV = {}, DSTATE = {};
+const DSAY = { assigned: 'قبل الطلب، في الطريق للمطعم', picked_up: 'استلم الطلب وفي الطريق للزبون', delivered: 'سلّم الطلب، في انتظار التأكيد' };
+function driverHtml(o) {
+  if (!o.driver_id || !DSAY[o.delivery_status]) return '';
+  const d = DRV[o.id] && DRV[o.id].id === o.driver_id ? DRV[o.id] : null;
+  return `<div class="note-box" style="margin:8px 0">🛵 <b>${esc(d && d.name || 'الكابتن')}</b> ${DSAY[o.delivery_status]}${d && d.phone ? ` <a href="tel:${esc(d.phone)}">📞 ${esc(d.phone)}</a>` : ''}</div>`;
+}
+function trackDrivers() {
+  orders.forEach(o => {
+    const state = o.driver_id && DSAY[o.delivery_status] ? o.delivery_status : '';
+    const changed = o.id in DSTATE && DSTATE[o.id] !== state;
+    DSTATE[o.id] = state;
+    if (!state || !isActive(o.status)) return;
+    if (changed) { beep(); toast(`🛵 طلب ${o.order_number}: الكابتن ${DSAY[state]}`, 'new'); }
+    if (DRV[o.id] && DRV[o.id].id === o.driver_id) return;
+    const rec = DRV[o.id] = { id: o.driver_id };
+    sb.rpc('driver_contact', { p_order_id: o.id }).then(r => {
+      if (r.error || !r.data) { delete DRV[o.id]; return; }
+      rec.name = r.data.name; rec.phone = r.data.phone; renderOrders();
+    });
+  });
+}
 function orderCard(o) {
   const a = ago(o.created_at);
   const late = o.status === 'pending' && a.mins >= 10;
@@ -567,6 +591,7 @@ function orderCard(o) {
     <div class="where"><b>${esc(TYPES[o.order_type] || o.order_type)}</b>${destHtml(o)}</div>
     <ul class="lines">${lines}</ul>
     ${o.note ? `<div class="onote">💬 ${esc(o.note)}</div>` : ''}
+    ${driverHtml(o)}
     ${Number(o.discount_sdg) > 0 ? `<div class="sum"><span><small>🎟️ خصم ${esc(o.coupon_code)}</small></span><span class="t">−${fmt(o.discount_sdg)}</span></div>` : ''}
     <div class="sum"><span>${o.order_type === 'delivery' ? `<small>أصناف ${fmt(o.subtotal_sdg)} + توصيل ${fmt(o.delivery_fee_sdg)}</small>` : '<small>المجموع</small>'}</span><span class="t">${fmt(o.total_sdg)}</span></div>
     ${o.rating ? `<div class="rate"><span class="s">${'★'.repeat(o.rating)}${'☆'.repeat(5 - o.rating)}</span> ${esc(o.review || '')}</div>` : ''}
@@ -1158,7 +1183,7 @@ function cuTime(iso) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function cuLine(o) {
-  const cash = o.cash_collected_sdg == null ? '' : ` — استلم من الزبون ${fmt(o.cash_collected_sdg)}`;
+  const cash = o.payment_method === 'transfer' ? ' — 🏦 حوّل الزبون للكابتن' : o.cash_collected_sdg == null ? '' : ` — استلم من الزبون ${fmt(o.cash_collected_sdg)}`;
   return `<span>طلب ${esc(o.order_number)} <small>${esc(cuTime(o.delivered_at || o.created_at))}</small><small>الإجمالي ${fmt(o.total_sdg)} − توصيل ${fmt(o.delivery_fee_sdg)}${cash}</small></span><b>${fmt(o.due_sdg)}</b>`;
 }
 const cuRows = list => list.map(o => `<div class="cu-row">${cuLine(o)}</div>`).join('');
