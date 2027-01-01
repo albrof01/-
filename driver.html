@@ -61,6 +61,7 @@ header.top{position:sticky;top:0;z-index:20;background:#1c1917;color:#fff;paddin
 .sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 6px;font-size:19px}
 .pay{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pay button{padding:14px 6px;border-radius:14px;border:2px solid var(--line);font-weight:800;background:#fff}.pay button.on{border-color:var(--green);background:#ecfdf5}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -233,6 +234,8 @@ async function refresh() {
     if (!lc.error) LOCS = lc.data || {};
     const sm = await sb.rpc('driver_summary');
     if (!sm.error) SUMMARY = sm.data;
+    const pp = await sb.rpc('driver_pending_payment'); if (!pp.error) PENDING = pp.data || [];
+    if (TAB === 'history') await loadHistory(false);
     if (TAB === 'today') {
       const t = await sb.rpc('driver_orders', { p_scope: 'today' });
       if (t.error) throw t.error;
@@ -322,11 +325,71 @@ function render() {
   $('#app').innerHTML = `<header class="top"><div class="top-in"><b>🛵 ${esc(ME.name)}</b><button class="icon-btn" data-act="refresh" aria-label="تحديث">⟳</button><button class="icon-btn" data-act="account" aria-label="حسابي">👤</button><button class="icon-btn" data-act="logout" aria-label="خروج">⎋</button></div></header>
     <div class="wrap">
       ${pwaBar()}${heroHTML()}<div class="st">${Object.keys(STATUS_LBL).map(k => `<button class="${ME.status === k ? 'on' : ''}" data-act="status" data-s="${k}">${STATUS_LBL[k]}</button>`).join('')}</div>
-      <div class="tabs"><button class="${TAB === 'active' ? 'on' : ''}" data-act="tab" data-t="active">الطلبات${active ? ' (' + active + ')' : ''}</button><button class="${TAB === 'today' ? 'on' : ''}" data-act="tab" data-t="today">اليوم</button></div>
+      <div class="tabs"><button class="${TAB === 'active' ? 'on' : ''}" data-act="tab" data-t="active">الطلبات${active ? ' (' + active + ')' : ''}</button><button class="${TAB === 'today' ? 'on' : ''}" data-act="tab" data-t="today">اليوم</button><button class="${TAB === 'history' ? 'on' : ''}" data-act="tab" data-t="history">السجل</button></div>
+      ${pendingHTML()}
       ${TAB === 'active'
         ? (ORDERS.map(orderCard).join('') + OPEN.map(openCard).join('') || '<div class="empty">لا توجد طلبات الآن.<br>سيصلك تنبيه عند توفر طلب.</div>')
+        : TAB === 'history' ? historyHTML()
         : summaryHTML() + (TODAY.length ? '<h3 style="margin:14px 2px 8px">طلبات اليوم</h3>' + TODAY.map(orderCard).join('') : '')}
     </div>`;
+}
+
+/* ============ طلبات بانتظار تأكيد طريقة الدفع ============ */
+let PENDING = [];
+function pendingHTML() {
+  if (!PENDING.length) return '';
+  return `<div class="card" style="border-color:#f59e0b"><h3 style="margin:0 0 4px;font-size:16px">⚠️ بانتظار تأكيد طريقة الدفع (${PENDING.length})</h3>
+    <small class="sub">سُلّمت هذه الطلبات ولم تُحدَّد طريقة دفعها بعد.</small>
+    ${PENDING.map(o => `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><b>#${esc(o.order_number)} — ${esc(o.restaurant_name)}</b><b>${fmt(o.total_sdg)}</b></div>
+      <div class="acts"><button class="btn ghost sm" data-act="setpay" data-id="${esc(o.id)}" data-p="cash">💵 نقدي</button><button class="btn ghost sm" data-act="setpay" data-id="${esc(o.id)}" data-p="transfer">🏦 تحويل</button></div></div>`).join('')}</div>`;
+}
+async function savePayment(id, pay, cash) {
+  const { error } = await sb.rpc('driver_set_payment', { p_order_id: id, p_payment: pay, p_cash: cash });
+  if (error) { toast(niceError(error), true); return false; }
+  toast('✅ تم تسجيل طريقة الدفع'); await refresh(); render(); return true;
+}
+function setPaySheet(id, pay) {
+  const o = PENDING.find(x => x.id === id); if (!o) return;
+  openSheet(`<h2>${pay === 'cash' ? '💵 نقدي' : '🏦 تحويل'} — #${esc(o.order_number)}</h2><p class="sub">المطلوب ${fmt(o.total_sdg)} SDG</p>
+    ${pay === 'cash' ? `<div class="field"><label>المبلغ المحصَّل (SDG)</label><input id="pcash" inputmode="decimal" dir="ltr" value="${esc(o.total_sdg)}"></div>` : ''}
+    <div id="perr"></div><button class="btn green block" id="pbtn" style="margin-top:14px">تأكيد</button>`);
+  $('#pbtn').onclick = async () => {
+    let cash = null;
+    if (pay === 'cash') { cash = toNum($('#pcash').value); if (Number.isNaN(cash) || cash < 0) { $('#perr').innerHTML = '<div class="err">اكتب المبلغ بالأرقام.</div>'; return; } }
+    $('#pbtn').disabled = true;
+    if (await savePayment(id, pay, cash)) closeSheet(); else $('#pbtn').disabled = false;
+  };
+}
+
+/* ============ السجل لمراجعة الحساب ============ */
+let HFROM = null, HTO = null, HDAYS = [], HSUM = null, HORDERS = [], HERR = '';
+const ymd = d => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+async function loadHistory(reset) {
+  if (reset || !HFROM) { const to = new Date(), from = new Date(); from.setDate(from.getDate() - 29); HFROM = ymd(from); HTO = ymd(to); }
+  const args = { p_from: HFROM, p_to: HTO };
+  const [s, d, o] = await Promise.all([sb.rpc('driver_summary_range', args), sb.rpc('driver_days_range', args), sb.rpc('driver_history_orders', args)]);
+  const err = s.error || d.error || o.error;
+  if (err) { HERR = niceError(err); return; }
+  HERR = ''; HSUM = s.data; HDAYS = (d.data && d.data.days) || []; HORDERS = (o.data && o.data.orders) || [];
+}
+function historyHTML() {
+  const rs = HSUM ? (HSUM.restaurants || []) : null;
+  const t = (rs || []).reduce((a, r) => { const m = money(r); a.got += m.got; a.fees += m.fees; a.due += m.due; a.orders += Number(r.orders || 0); return a; }, { got: 0, fees: 0, due: 0, orders: 0 });
+  const when = v => new Date(v).toLocaleString('en-GB', { timeZone: 'Africa/Khartoum', dateStyle: 'short', timeStyle: 'short' });
+  const pm = o => o.payment_method === 'cash' ? '💵 نقدي' : o.payment_method === 'transfer' ? '🏦 تحويل' : '⏳ بلا طريقة دفع';
+  return `<div class="card"><div class="range"><div class="field"><label>من</label><input type="date" id="hfrom" value="${esc(HFROM || '')}" dir="ltr"></div><div class="field"><label>إلى</label><input type="date" id="hto" value="${esc(HTO || '')}" dir="ltr"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="hlast30">آخر 30 يوماً</button><button class="btn sm" data-act="happly">عرض الفترة</button></div>
+    ${HERR ? `<div class="err">${esc(HERR)}</div>` : ''}</div>
+    ${rs ? `<div class="card"><h3 style="margin:0 0 6px">ملخص الفترة (${fmt(t.orders)} طلب)</h3>
+      <div class="kpis"><div class="kpi"><small>المحصَّل (نقد + تحويل)</small><b>${fmt(t.got)}</b></div><div class="kpi"><small>أجرتك (توصيل)</small><b>${fmt(t.fees)}</b></div></div>
+      <div class="sum total"><span>عليك تسليمه للمطاعم</span><span>${fmt(t.due)} SDG</span></div></div>` : '<div class="empty">جاري التحميل…</div>'}
+    ${(rs || []).map(r => { const m = money(r); return `<div class="card"><h3 style="margin:0 0 4px">${esc(r.restaurant)}</h3><small>${fmt(r.orders)} طلب</small>
+      <div class="sum"><span>نقد</span><span>${fmt(r.cash_collected_sdg)}</span></div><div class="sum"><span>تحويل</span><span>${fmt(r.transfer_total_sdg)}</span></div>
+      <div class="sum"><span>أجرتك</span><span>${fmt(m.fees)}</span></div><div class="sum total"><span>المستحق للمطعم</span><span>${fmt(m.due)} SDG</span></div></div>`; }).join('')}
+    ${HDAYS.length ? '<h3 style="margin:14px 2px 8px">يوم بيوم</h3>' + HDAYS.map(d => `<div class="card"><div class="row"><b dir="ltr">${esc(d.day)}</b><small>${fmt(d.orders)} طلب</small></div>
+      <div class="sum"><span>نقد محصَّل</span><span>${fmt(d.cash_collected_sdg)}</span></div><div class="sum"><span>تحويل</span><span>${fmt(d.transfer_total_sdg)}</span></div></div>`).join('') : ''}
+    ${HORDERS.length ? `<h3 style="margin:14px 2px 8px">الطلبات المسلَّمة (${HORDERS.length})</h3>` + HORDERS.map(o => `<div class="card"><div class="row"><b>#${esc(o.order_number)} — ${esc(o.restaurant_name)}</b><b>${fmt(o.total_sdg)}</b></div>
+      <small>${esc(when(o.delivered_at))} • ${pm(o)} • أجرة ${fmt(o.delivery_fee_sdg)}</small></div>`).join('') : ''}`;
 }
 
 /* ============ الإجراءات ============ */
@@ -349,6 +412,9 @@ document.addEventListener('click', async ev => {
   else if (a === 'account') accountSheet();
   else if (a === 'refresh') { if (await refresh()) render(); toast('تم التحديث'); }
   else if (a === 'tab') { TAB = t.dataset.t; await refresh(); render(); }
+  else if (a === 'setpay') setPaySheet(id, t.dataset.p);
+  else if (a === 'happly') { const f = $('#hfrom').value, to = $('#hto').value; if (!f || !to || f > to) return toast('اختر فترة صحيحة', true); HFROM = f; HTO = to; await loadHistory(false); render(); }
+  else if (a === 'hlast30') { await loadHistory(true); render(); }
   else if (a === 'status') {
     const { error } = await sb.rpc('driver_set_status', { p_status: t.dataset.s });
     if (error) return toast(niceError(error), true); ME.status = t.dataset.s; render();
